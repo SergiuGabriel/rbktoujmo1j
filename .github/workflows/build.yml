@@ -1,0 +1,49 @@
+name: build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalează
+        run: npm install --no-audit --no-fund
+
+      - name: Construiește (Apple M și Intel)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build
+
+      - name: Semnează și împachetează
+        run: |
+          set -e
+          V=$(node -p "require('./package.json').version")
+          mkdir -p out
+          for pair in "mac-arm64:M1-M2-M3-M4" "mac:Intel"; do
+            dir="dist/${pair%%:*}"; label="${pair##*:}"
+            app="$dir/Acte.app"
+            xattr -cr "$app"
+            codesign --force --deep --sign - --timestamp=none "$app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "out/$label.zip"
+          done
+          ls -la out
+
+      - name: Publică versiunea
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.zip
+          name: ${{ github.ref_name }}
+          make_latest: true
