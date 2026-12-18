@@ -115,7 +115,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
     <div class="card">
       <div class="row sp"><h2><span class="step">1</span>Client</h2><span id="ocrSt" class="hint"></span></div>
       <div class="row" id="tipRow"></div>
-      <div class="row hide" id="newM"><input id="mName" placeholder="Nume model (ex. Botez)" style="flex:1;min-width:140px"><select id="mBase" style="width:auto"><option value="nunta">pornind de la Nuntă</option><option value="sm">pornind de la Social media</option><option value="gol">gol (lipesc textul meu)</option></select><button class="sm pri" id="mCreate">Creează</button></div>
+      <div class="row hide" id="newM"><input id="mName" placeholder="Nume model (ex. Botez)" style="flex:1;min-width:140px"><select id="mBase" style="width:auto"><option value="nunta">pornind de la Nuntă</option><option value="sm">pornind de la Social media</option><option value="after">pornind de la Aftermovie</option><option value="gol">gol (lipesc textul meu)</option></select><button class="sm pri" id="mCreate">Creează</button></div>
       <div class="row">
         <button data-ctip="pf" class="on sm">Persoană fizică</button>
         <button data-ctip="firma" class="sm">Firmă</button>
@@ -159,6 +159,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
         <label class="f">Preț<input id="pret" data-k="pret" inputmode="decimal"></label>
         <label class="f">Monedă<select id="moneda" data-k="moneda"><option>EURO</option><option>RON</option></select></label>
       </div>
+      <label class="f hide" id="lblAm">Promovarea cui / a ce? (ex. Goat Rally)<input id="amDet" data-k="amDet"></label>
       <label class="f" id="lblSm">Onorariul este pentru prestația artistică de…<input id="smDet" data-k="smDet"></label>
     </div>
 
@@ -303,7 +304,7 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const PK=['MOVIE','SHORTMOVIE','AFTER WEDDING','EXTRA VIDEOGRAF','4K UPGRADE','CIVILA IN ALTA ZI','5 REELS','MATERIAL BRUT','SAME DAY EDIT','NON DISCLOSURE AGREEMENT'];
 const DEFSET={den:'',cif:'',reg:'',adresa:'',judet:'',iban:'',banca:'',email:'',repr:'',intocmit:'',serie:'FCT',lastNr:0,sig:'',sigC:true,sigF:false,sp:{},pachete:[],modele:[],ft:{},ov:{},fmod:[],fLast:''};
 let SET={...DEFSET};
-const blank=()=>({id:uid('c'),tip:'nunta',ctip:'pf',c:{},dataC:today(),dataE:'',pret:'',moneda:'EURO',smDet:'creație a 2 videoclipuri pentru social media',tabel:true,doarBif:false,pk:PK.map(n=>({n,on:false,v:'✓'})),invs:[],cDl:0,ov:JSON.parse(JSON.stringify(SET.ov||{}))});
+const blank=()=>({id:uid('c'),tip:'nunta',ctip:'pf',c:{},dataC:today(),dataE:'',pret:'',moneda:'EURO',smDet:'creație a 2 videoclipuri pentru social media',amDet:'',tabel:true,doarBif:false,pk:PK.map(n=>({n,on:false,v:'✓'})),invs:[],cDl:0,ov:JSON.parse(JSON.stringify(SET.ov||{}))});
 let S=blank(), view='work', doc='c', clients=[], bnr=null;
 
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
@@ -339,6 +340,7 @@ function issues(){const L=[],c=S.c,add=(m,go)=>L.push({m,go});
       if(!c.adresa)add('Lipsește domiciliul','c_adresa');if(!c.tel)add('Lipsește telefonul','c_tel')}
     else{if(!c.den)add('Lipsește denumirea firmei','c_den');if(!c.cif)add('Lipsește CIF-ul','c_cif');if(!c.sediu)add('Lipsește sediul social','c_sediu')}
     if(baseOf()==='nunta'&&!S.dataE)add('Lipsește data evenimentului','dataE');
+    if(baseOf()==='after'&&!S.amDet)add('Lipsește ce se promovează (ex. Goat Rally)','amDet');
     if(!num(S.pret))add('Lipsește prețul','pret');
     if(S.tabel&&!S.pk.some(x=>x.on&&x.n))add('Niciun serviciu bifat în pachet','pkBody');
   }else{const f=cur();if(!f)return L;const fc=f.fc||{};
@@ -365,7 +367,7 @@ function showWarn(L){const w=$('warn');w.textContent='';w.classList.remove('hide
 function hideWarn(){$('warn').classList.add('hide')}
 
 /* ---------- contract ---------- */
-let TOK=false;const TK={dataC:'data contract',dataE:'data eveniment',smDet:'detalii',c_nume:'nume',c_den:'nume',pret:'pret'};
+let TOK=false;const TK={amDet:'eveniment',dataC:'data contract',dataE:'data eveniment',smDet:'detalii',c_nume:'nume',c_den:'nume',pret:'pret'};
 const V=(s,go)=>TOK?(TK[go]?'{'+TK[go]+'}':esc(s)):V0(s,go);
 const PR=()=>TOK?'{pret}':`${V0(S.pret,'pret')} ${esc(S.moneda)}`;
 const V0=(s,go)=>`<span class="v"${go?` data-go="${go}" title="Clic pentru a modifica"`:''}>${esc(s)||'..........'}</span>`;
@@ -428,22 +430,22 @@ ${COMMON_X}${COMMON_XII}${sig()}
 <p>Prin semnarea prezentei fișe, confirm că am citit și înțeles termenii acestui acord și că sunt de acord cu prelucrarea datelor mele personale în modul descris mai sus.</p>
 <div class="sig"><div>Prestator:</div><div>Beneficiar: ${S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den')}</div></div><p style="margin-top:14px">Data: ${V(fd(S.dataC),'dataC')}</p>`}
 
-function contractSM(){const pr=PR();return `
+function contractSM(){const pr=PR(),AM=baseOf()==='after';return `
 <h1>CONTRACT PRESTARE SERVICII</h1><p class="c">încheiat astăzi ${V(fd(S.dataC),'dataC')}</p>
 <h3>I. PĂRŢILE CONTRACTANTE</h3>
 <p>1. ${party()}, în calitate de BENEFICIAR, şi</p><p>2. ${prest()}</p>
-<h3>II. OBIECTUL CONTRACTULUI</h3>${B('Servicii video pentru social media.')}
-<h3>III. VALOAREA CONTRACTUALĂ</h3>${B('Beneficiarul va plăti prestatorului suma de '+pr+', care reprezintă onorariul pentru prestația artistică de '+V(S.smDet,'smDet')+'.')}
+<h3>II. OBIECTUL CONTRACTULUI</h3>${AM?B('Servicii video pentru promovarea '+V(S.amDet,'amDet')+' pe retelele de socializare, adica un videoclip de tip aftermovie.'):B('Servicii video pentru social media.')}
+<h3>III. VALOAREA CONTRACTUALĂ</h3>${B('Beneficiarul va plăti prestatorului suma de '+pr+', care reprezintă onorariul pentru prestația artistică'+(AM?'':' de '+V(S.smDet,'smDet'))+'.')}
 <h3>IV. OBLIGAŢIILE PĂRŢILOR</h3><h4>A. PRESTATORUL</h4>
 ${B('poate refuza filmarea anumitor evenimente atunci cand condițiile atmosferice (temperatură, umiditate, precipitații) pun in pericol aparatura utilizată ori dacă operatorul este pus in pericol de acțiunea rău voitoare a unor terțe persoane sau alți factori.')}
 ${B('se obligă să remedieze gratuit 3 inadvertențe tehnice reclamate în termen de 15 zile de la livrare, cu condiția de a fi precizat tot ceea ce nu este în regulă, de prima dată.')}
 ${B('prestatorul nu poate fi obligat să opereze gratuit modificari ori refacerea materialului daca beneficiarul invocă preferințe de ordin artistic (asamblare imagine-sunet), beneficiarul având obligația de a-și exprima pretențiile înainte de finalizarea montajului, ori dacă materialul, ori suportul a fost deteriorat din vina beneficiarului sau a invitaților.')}
-${B('prestatorul îşi rezervă dreptul de a semna (grafic si electronic), la început și/sau la sfarsit, materialul realizat cu text și elemente grafice. Eliminarea acestei clauze presupune un tarif suplimentar echivalent cu 35% din preţul contractului şi se poate face prin act adiţional.')}
-${B('prestatorul îşi rezervă dreptul de a utiliza unele imagini realizate în cadrul acestui contract pentru promovarea activităţii sale, inclusiv în portofoliu şi pe internet. Eliminarea acestei clauze presupune un tarif suplimentar echivalent cu 30% din preţul contractului şi se poate face prin act adiţional.')}
+${B('prestatorul îşi rezervă dreptul de a semna (grafic si electronic), la început și/sau la sfarsit, materialul realizat cu text și elemente grafice. Eliminarea acestei clauze presupune un tarif suplimentar echivalent cu '+(AM?50:35)+'% din preţul contractului şi se poate face prin act adiţional.')}
+${B('prestatorul îşi rezervă dreptul de a utiliza unele imagini realizate în cadrul acestui contract pentru promovarea activităţii sale, inclusiv în portofoliu şi pe internet. Eliminarea acestei clauze presupune un tarif suplimentar echivalent cu '+(AM?50:30)+'% din preţul contractului şi se poate face prin act adiţional.')}
 ${B('prestatorul îşi rezervă dreptul de a refuza trimiterea materialelor needitate.')}
 <h4>B. BENEFICIARUL</h4>
 ${B('se obligă să indice prestatorului ce anume trebuie filmat și să plătească contravaloarea prestației.')}
-${B('se obliga sa transmita detaliile legate de eveniment si brief-ul video cu o zi inainte de eveniment')}
+${B('se obliga sa transmita detaliile legate de eveniment si brief-ul video cu '+(AM?'cel putin o saptamana':'o zi')+' inainte de eveniment')}
 ${B('se obligă să asigure și să respecte securitatea prestatorului pe tot parcursul evenimentelor')}
 ${B('se obligă să asigure condițiile necesare desfășurării activității: parametri optimi ai atmosferei (temperatura, ambianță, iluminat).')}
 ${B('se obligă să reclame in termen de 15 zile eventuale inadvertențe tehnice constatate în materialul audio-video și să ceară remedierea gratuită a acestor probleme, cu condiția de a fi precizat tot ceea ce nu este în regulă, de prima dată.')}
@@ -457,15 +459,15 @@ ${COMMON_X}${COMMON_XII}${sig()}`}
 /* ---------- clauze modificate ---------- */
 let edit=false,hasV={};
 const ovs=()=>((S.ov??={})[S.tip]??={});
-const baseOf=()=>S.base||(S.tip==='sm'?'sm':'nunta');
-const tipName=t=>t==='sm'?'Social media':t==='nunta'?'Nuntă':(SET.modele?.find(m=>m.id===t)?.nume||'Model propriu');
+const baseOf=()=>S.base||(['sm','after'].includes(S.tip)?S.tip:'nunta');
+const tipName=t=>t==='sm'?'Social media':t==='after'?'Aftermovie':t==='nunta'?'Nuntă':(SET.modele?.find(m=>m.id===t)?.nume||'Model propriu');
 function contractGol(){return `<h1>CONTRACT PRESTARE SERVICII</h1><p class="c">încheiat astăzi ${V(fd(S.dataC),'dataC')}</p>
 <h3>I. PĂRŢILE CONTRACTANTE</h3><p>1. ${party()}, în calitate de BENEFICIAR, şi</p><p>2. ${prest()}</p>
 <h3>II. OBIECTUL CONTRACTULUI</h3><p>- </p>
 <h3>III. VALOAREA CONTRACTUALĂ</h3>${B('Beneficiarul va plăti prestatorului suma de '+PR()+'.')}
 ${pkTable()}${sig()}`}
-const GEN={nunta:()=>contractNunta(),sm:()=>contractSM(),gol:()=>contractGol()};
-const EXP={client:()=>party(),prestator:()=>prest(),'data contract':()=>V(fd(S.dataC),'dataC'),'data eveniment':()=>V(fd(S.dataE),'dataE'),detalii:()=>V(S.smDet,'smDet'),nume:()=>S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den'),pret:()=>PR()};
+const GEN={nunta:()=>contractNunta(),sm:()=>contractSM(),after:()=>contractSM(),gol:()=>contractGol()};
+const EXP={eveniment:()=>V(S.amDet,'amDet'),client:()=>party(),prestator:()=>prest(),'data contract':()=>V(fd(S.dataC),'dataC'),'data eveniment':()=>V(fd(S.dataE),'dataE'),detalii:()=>V(S.smDet,'smDet'),nume:()=>S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den'),pret:()=>PR()};
 const expand=t=>esc(t).replace(/\{([^{}]+)\}/g,(m,k)=>{const f=EXP[k.trim().toLowerCase()];return f?f():m});
 const isH=t=>{t=t.trim();if(/^[IVXLC]+\.\s/.test(t)&&t.length<90)return 'h3';if(/^[A-Z]\.\s/.test(t)&&t.length<60)return 'h4';return 'p'};
 function cHtml(ed){const box=document.createElement('div');TOK=ed;try{box.innerHTML=(GEN[baseOf()]||GEN.nunta)()}finally{TOK=false}
@@ -635,7 +637,7 @@ function render(full){
   document.querySelectorAll('[data-tip]').forEach(b=>b.classList.toggle('on',b.dataset.tip===S.tip));
   document.querySelectorAll('[data-ctip]').forEach(b=>b.classList.toggle('on',b.dataset.ctip===S.ctip));
   $('pfF').classList.toggle('hide',S.ctip!=='pf');$('fiF').classList.toggle('hide',S.ctip!=='firma');$('drop').classList.toggle('hide',S.ctip!=='pf');
-  $('lblE').classList.toggle('hide',baseOf()==='sm');$('lblSm').classList.toggle('hide',baseOf()!=='sm');
+  $('lblE').classList.toggle('hide',baseOf()!=='nunta'&&baseOf()!=='gol');$('lblSm').classList.toggle('hide',baseOf()!=='sm');$('lblAm').classList.toggle('hide',baseOf()!=='after');
   const cn=String(S.c.cnp||'').trim();$('cnpHint').textContent=cn&&!cnpOk(cn)?(cn.replace(/\s/g,'').length!==13?'CNP-ul are 13 cifre':'CNP greșit (cifra de control)'):'';
   if(full){renderPk();renderPresets();renderModels();renderLn()}
   renderInvs();fillInputs();
@@ -656,9 +658,9 @@ function setView(v){view=v;if(v==='setari')renderSig();document.querySelectorAll
 document.querySelectorAll('nav [data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 let mArm=null;const cp=o=>JSON.parse(JSON.stringify(o||{}));
 function pickTip(t){const m=SET.modele?.find(x=>x.id===t);S.tip=t;S.base=m?m.base:t;S.ov??={};if(m&&!S.ov[t])S.ov[t]=cp(m.ov);
-  if(S.base==='sm'){S.tabel=false;if(S.moneda==='EURO')S.moneda='RON'}else S.tabel=true;edit=false;doc='c';render(true)}
+  if(S.base==='sm'||S.base==='after'){S.tabel=false;if(S.moneda==='EURO')S.moneda='RON'}else S.tabel=true;edit=false;doc='c';render(true)}
 function renderModels(){const M=SET.modele||[];
-  $('tipRow').innerHTML=[{id:'nunta',nume:'Nuntă'},{id:'sm',nume:'Social media'},...M].map(m=>`<button data-tip="${esc(m.id)}" class="${S.tip===m.id?'on':''}">${esc(m.nume)}</button>`).join('')+'<button class="dash" data-newm="1">+ Model nou</button>';
+  $('tipRow').innerHTML=[{id:'nunta',nume:'Nuntă'},{id:'sm',nume:'Social media'},{id:'after',nume:'Aftermovie'},...M].map(m=>`<button data-tip="${esc(m.id)}" class="${S.tip===m.id?'on':''}">${esc(m.nume)}</button>`).join('')+'<button class="dash" data-newm="1">+ Model nou</button>';
   $('modelList').innerHTML=M.length?M.map(m=>`<div class="cl"><div style="flex:1"><div style="font-weight:600">${esc(m.nume)}</div><div class="hint">pornit de la: ${m.base==='gol'?'model gol':tipName(m.base)}</div></div><button class="sm" data-mdel="${esc(m.id)}">${mArm===m.id?'Sigur? Apasă din nou':'Șterge'}</button></div>`).join(''):'<p class="hint">Ai modelele Nuntă și Social media. Adaugi altele din pasul 1, cu „+ Model nou”.</p>'}
 $('mCreate').onclick=()=>{const n=$('mName').value.trim(),b=$('mBase').value;if(!n){say('Scrie un nume pentru model.',true);$('mName').focus();return}
   const m={id:uid('m'),nume:n,base:b,ov:b==='gol'?{}:cp(S.tip===b?ovs():SET.ov?.[b])};(SET.modele??=[]).push(m);saveSet();$('mName').value='';$('newM').classList.add('hide');
