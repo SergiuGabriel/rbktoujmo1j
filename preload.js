@@ -12,6 +12,6 @@ contextBridge.exposeInMainWorld('api', {
   openDocs: () => ipcRenderer.invoke('open:docs'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onMenu: (fn) => ipcRenderer.on('menu', (_e, cmd) => fn(cmd)),
-  onUpdate: (fn) => ipcRenderer.on('update', (_e, info) => fn(info)),
-  onUpdateProgress: (fn) => ipcRenderer.on('update-progress', (_e, p) => fn(p)),
+  onUpdateReady: (fn) => ipcRenderer.on('update-ready', (_e, info) => fn(info)),
+  onUpdateError: (fn) => ipcRenderer.on('update-error', (_e, msg) => fn(msg)),
 });

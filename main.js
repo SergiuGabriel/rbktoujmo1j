@@ -74,65 +74,65 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
 
-// ---------- actualizări din GitHub ----------
+// ---------- actualizări automate (în fundal, fără nicio pagină externă) ----------
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) > (y[i] || 0)) return true; if ((x[i] || 0) < (y[i] || 0)) return false; } return false; };
-let upd = null;
+const appPath = () => path.resolve(process.execPath, '..', '..', '..'); // …/Acte.app
+let ready = null, busy = false, swapped = false;
 async function checkUpdate(manual) {
+  if (busy) return;
+  if (ready) { if (manual) dialog.showMessageBox(win, { message: 'Versiunea ' + ready.version + ' e pregătită', detail: 'Se instalează când închizi aplicația.' }); return; }
+  busy = true;
   try {
     const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Acte' }, cache: 'no-store' });
-    if (!r.ok) throw new Error('GitHub ' + r.status);
+    if (!r.ok) throw new Error(String(r.status));
     const rel = await r.json();
     const v = String(rel.tag_name || '').replace(/^v/, '');
     const key = process.arch === 'arm64' ? 'M1' : 'Intel';
     const asset = (rel.assets || []).find((a) => a.name.endsWith('.zip') && a.name.includes(key));
-    if (v && asset && newer(v, app.getVersion())) {
-      upd = { version: v, url: asset.browser_download_url, size: asset.size, notes: String(rel.body || '').slice(0, 600) };
-      win?.webContents.send('update', { version: v, notes: upd.notes });
-    } else if (manual) {
-      dialog.showMessageBox(win, { message: 'Ai ultima versiune', detail: 'Acte ' + app.getVersion() + ' este la zi.' });
+    if (!(v && asset && newer(v, app.getVersion()))) { if (manual) dialog.showMessageBox(win, { message: 'Ai ultima versiune', detail: 'Acte ' + app.getVersion() + ' este la zi.' }); return; }
+    if (process.platform !== 'darwin' || !app.isPackaged) return;
+    try { fs.accessSync(path.dirname(appPath()), fs.constants.W_OK); } catch {
+      win?.webContents.send('update-error', 'Există o versiune nouă, dar Acte nu se poate actualiza singură de aici. Mut-o în folderul Aplicații și deschide-o de acolo.');
+      return;
     }
+    // descarcă în fundal
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acte-upd-'));
+    const zip = path.join(tmp, 'a.zip');
+    const d = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'Acte' } });
+    if (!d.ok) throw new Error(String(d.status));
+    fs.writeFileSync(zip, Buffer.from(await d.arrayBuffer()));
+    const ex = path.join(tmp, 'x'); fs.mkdirSync(ex);
+    await new Promise((res, rej) => execFile('/usr/bin/ditto', ['-x', '-k', zip, ex], (e) => (e ? rej(e) : res())));
+    fs.rmSync(zip, { force: true });
+    const neu = fs.readdirSync(ex).find((n) => n.endsWith('.app'));
+    if (!neu) throw new Error('arhivă');
+    ready = { version: v, src: path.join(ex, neu), tmp };
+    win?.webContents.send('update-ready', { version: v });
   } catch (e) {
     if (manual) dialog.showMessageBox(win, { type: 'warning', message: 'Nu am putut verifica actualizările', detail: 'Verifică internetul și încearcă din nou.' });
-  }
+  } finally { busy = false; }
 }
-
-// descarcă noua versiune și înlocuiește aplicația din /Applications, apoi o repornește
-ipcMain.handle('update:install', async () => {
-  if (!upd) throw new Error('Nicio actualizare');
-  if (process.platform !== 'darwin' || !app.isPackaged) { shell.openExternal(`https://github.com/${REPO}/releases/latest`); return 'browser'; }
-  const appPath = path.resolve(process.execPath, '..', '..', '..'); // …/Acte.app
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acte-upd-'));
-  const zip = path.join(tmp, 'acte.zip');
-  const r = await net.fetch(upd.url, { headers: { 'User-Agent': 'Acte' } });
-  if (!r.ok) throw new Error('Descărcare ' + r.status);
-  const total = +r.headers.get('content-length') || upd.size || 0;
-  const out = fs.createWriteStream(zip); let got = 0, last = 0;
-  const reader = r.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read(); if (done) break;
-    out.write(Buffer.from(value)); got += value.length;
-    if (total && Date.now() - last > 200) { last = Date.now(); win?.webContents.send('update-progress', Math.round((got / total) * 100)); }
-  }
-  await new Promise((res) => out.end(res));
-  const ex = path.join(tmp, 'x'); fs.mkdirSync(ex);
-  await new Promise((res, rej) => execFile('/usr/bin/ditto', ['-x', '-k', zip, ex], (e) => (e ? rej(e) : res())));
-  const neu = fs.readdirSync(ex).find((n) => n.endsWith('.app'));
-  if (!neu) throw new Error('Arhivă invalidă');
-  const src = path.join(ex, neu);
-  try { fs.accessSync(path.dirname(appPath), fs.constants.W_OK); } catch { shell.openExternal(`https://github.com/${REPO}/releases/latest`); return 'browser'; }
-  const sh = path.join(tmp, 'swap.sh');
+// înlocuiește aplicația după ce se închide (și o redeschide, dacă s-a cerut)
+function swap(reopen) {
+  if (!ready || swapped) return false;
+  swapped = true;
+  const sh = path.join(ready.tmp, 's.sh');
   fs.writeFileSync(sh, `#!/bin/sh
 while kill -0 ${process.pid} 2>/dev/null; do sleep 0.3; done
 rm -rf "$2.old"; mv "$2" "$2.old" && /usr/bin/ditto "$1" "$2" && rm -rf "$2.old" || { rm -rf "$2"; mv "$2.old" "$2"; }
 /usr/bin/xattr -cr "$2" 2>/dev/null
-open "$2"
+${reopen ? 'open "$2"' : ''}
 rm -rf "$3"
 `);
   fs.chmodSync(sh, 0o755);
-  spawn('/bin/sh', [sh, src, appPath, tmp], { detached: true, stdio: 'ignore' }).unref();
-  setTimeout(() => app.quit(), 300);
-  return 'ok';
+  spawn('/bin/sh', [sh, ready.src, appPath(), ready.tmp], { detached: true, stdio: 'ignore' }).unref();
+  return true;
+}
+ipcMain.handle('update:install', async () => {
+  if (!ready) throw new Error('Nu e nicio versiune nouă pregătită.');
+  swap(true); setTimeout(() => app.quit(), 200); return 'ok';
 });
+app.on('before-quit', () => { swap(false); });
 
 // ---------- IPC ----------
 ipcMain.handle('version', () => app.getVersion());
