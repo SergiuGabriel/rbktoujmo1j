@@ -76,7 +76,7 @@ main{display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start;ma
 .doc .html2pdf__page-break{border-top:1px dashed #bbb;margin:22px 0}
 .doc table.pk{border-collapse:collapse;margin:6px 0 8px}
 .doc table.pk td{border:1px solid #111;padding:2px 8px;font-size:12px}
-.sig{display:flex;justify-content:space-between;margin-top:26px;gap:20px}
+.sig{display:flex;justify-content:space-between;margin-top:26px;gap:20px}.doc img.sgi{display:block;max-width:180px;max-height:90px;margin-top:6px}.doc span img.sgi{margin:4px auto 0;max-width:150px;max-height:70px}
 .inv-h{display:flex;justify-content:space-between;gap:20px;align-items:flex-end}
 .inv-box{border:1px solid #ddd;padding:8px 30px;text-align:center;margin-bottom:12px}
 .inv-n{font-size:15px;font-weight:700;color:var(--ac,#2F8FD8)}
@@ -257,6 +257,14 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
       <p class="hint">Următoarea factură primește numărul următor în momentul în care o descarci.</p>
     </div>
     <div class="card">
+      <h2>Semnătura ta</h2>
+      <div class="row" style="align-items:center;gap:14px"><div id="sigBox" style="width:200px;height:110px;border:1px dashed var(--in);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden"><span class="hint" id="sigNone">Nicio semnătură</span><img id="sigImg" alt="Semnătura ta" style="max-width:180px;max-height:96px;display:none"></div>
+        <div class="col" style="gap:8px"><label class="row" style="gap:0"><input type="file" id="sigFile" accept="image/png,image/jpeg,image/webp,image/heic" style="position:absolute;opacity:0;width:1px;height:1px"><span style="display:inline-block;padding:8px 14px;border-radius:8px;background:var(--acc);color:light-dark(#fff,#0E1A2A);font-weight:600;cursor:pointer;font-size:14px">Încarcă semnătura</span></label><button class="sm" id="sigDel">Șterge semnătura</button></div></div>
+      <label class="row" style="font-size:14px"><input type="checkbox" id="sigC"> Pune semnătura pe contracte (la Prestator)</label>
+      <label class="row" style="font-size:14px"><input type="checkbox" id="sigF"> Pune semnătura pe facturi</label>
+      <p class="hint">Poate fi o poză cu semnătura pe hârtie albă sau un PNG. Fundalul alb se scoate automat. Dacă dai backup unui prieten, șterge-ți întâi semnătura.</p>
+    </div>
+    <div class="card">
       <h2>Date și backup</h2>
       <p class="hint">Clienții și setările se păstrează pe acest Mac. PDF-urile se salvează în Documente › Acte.</p>
       <div class="row"><button class="sm" id="bDocs">Deschide folderul cu documente</button><button class="sm" id="bExport">Exportă backup</button><button class="sm" id="bImport">Importă backup</button></div>
@@ -287,7 +295,7 @@ const num=s=>{const n=parseFloat(String(s??'').replace(/\s/g,'').replace(/\.(?=\
 const m2=n=>n.toFixed(2);
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const PK=['MOVIE','SHORTMOVIE','AFTER WEDDING','EXTRA VIDEOGRAF','4K UPGRADE','CIVILA IN ALTA ZI','5 REELS','MATERIAL BRUT','SAME DAY EDIT','NON DISCLOSURE AGREEMENT'];
-const DEFSET={den:'',cif:'',reg:'',adresa:'',judet:'',iban:'',banca:'',email:'',repr:'',intocmit:'',serie:'FCT',lastNr:0,pachete:[],modele:[],ft:{},ov:{},fmod:[],fLast:''};
+const DEFSET={den:'',cif:'',reg:'',adresa:'',judet:'',iban:'',banca:'',email:'',repr:'',intocmit:'',serie:'FCT',lastNr:0,sig:'',sigC:true,sigF:false,pachete:[],modele:[],ft:{},ov:{},fmod:[],fLast:''};
 let SET={...DEFSET};
 const blank=()=>({id:uid('c'),tip:'nunta',ctip:'pf',c:{},dataC:today(),dataE:'',pret:'',moneda:'EURO',smDet:'creație a 2 videoclipuri pentru social media',tabel:true,doarBif:false,pk:PK.map(n=>({n,on:false,v:'✓'})),invs:[],cDl:0,ov:JSON.parse(JSON.stringify(SET.ov||{}))});
 let S=blank(), view='work', doc='c', clients=[], bnr=null;
@@ -366,7 +374,7 @@ const COMMON_VIII=`<h3>VIII. CLAUZA PENALĂ</h3>${B('În cazul neîndeplinirii �
 const COMMON_X=`<h3>X. FORŢA MAJORĂ</h3>${B('Forţa majoră apără de răspundere partea care o invocă. Prin caz de forţă majoră se înţeleg împrejurările neprevăzute şi inevitabile pentru una dintre părţi, incluzând dar nelimitându-se la: accident, rănire, boală, incendiu, furt, urgenţă familială (rudele de gradul întâi şi doi) sau orice act sau situaţie dincolo de controlul părţilor, recunoscut de lege ca fiind un caz de forţă majoră.')}${B('Partea care invocă forţa majoră va comunica în scris celeilalte părţi dovada intervenirii cazului de forţă majoră. În cazul în care prestatorul nu realizează din vina sa imaginile care fac obiectul acestui contract, el este responsabil în faţa beneficiarului numai pentru sumele plătite de către acesta, neintrând în discuţie orice cheltuieli făcute între timp de către prestator.')}`;
 const COMMON_XII=`<h3>XII. DISPOZIŢII FINALE</h3>${B('Prezentul contract se completează de drept cu prevederile legii Nr. 8/1996 privind drepturile de autor şi drepturile conexe.')}${B('Modificarea prezentului contract se face numai printr-un act adiţional semnat de ambele părţi contractante, de asemenea pe contract nu există cuvinte tăiate/șterse. Prin semnarea acestui contract, atât prestatorul cât şi beneficiarul se obligă să îl respecte întocmai.')}${B('Prezentul contract a fost încheiat în limba română în două exemplare, cate unul pentru fiecare parte.')}`;
 const VII3=B('Materialele rezultate se vizualizează la calitate maximă pe un monitor/televizor calibrat ca luminozitate şi culoare. Materialele pot apărea în mod diferit pe monitoare / televizoare diferite în funcție de capabilitatile tehnice ale acestora.')+B('Beneficiarul nu poate cere prestatorului efecte speciale ce depasesc posibilitatile oferite de aparatura si softurile detinute de acesta.')+B('Beneficiarul este responsabil să-şi facă copii de siguranţă ale materialelor primite. Prestatorul arhivează materialele şi poate furniza copii ulterior, dar nu garantează păstrarea materialelor pe o perioadă nedeterminată.');
-const sig=()=>`<div class="sig"><div><b>PRESTATOR,</b><br>${esc(SET.den)}<br>${esc(SET.repr.toUpperCase())}</div><div style="text-align:right"><b>BENEFICIAR,</b><br><br></div></div>`;
+const sig=()=>`<div class="sig"><div><b>PRESTATOR,</b><br>${esc(SET.den)}<br>${esc(SET.repr.toUpperCase())}${SET.sig&&SET.sigC!==false?`<img class="sgi" src="${SET.sig}" alt="Semnătură">`:''}</div><div style="text-align:right"><b>BENEFICIAR,</b><br><br></div></div>`;
 
 function contractNunta(){const pr=PR();return `
 <h1>CONTRACT PRESTARE SERVICII</h1><p class="c">încheiat astăzi ${V(fd(S.dataC),'dataC')}</p>
@@ -412,7 +420,7 @@ ${COMMON_X}${COMMON_XII}${sig()}
 <p><b>Drepturile Mele:</b> Înțeleg că am dreptul de a accesa, rectifica, șterge sau limita prelucrarea datelor mele personale. De asemenea, am dreptul de a mă opune prelucrării datelor mele și dreptul de a-mi retrage acest acord în orice moment, fără a afecta legalitatea prelucrării efectuate pe baza consimțământului înainte de retragere.</p>
 <p><b>Transferul Datelor:</b> Nu voi permite transferul datelor mele personale către terțe părți, cu excepția cazurilor prevăzute de lege sau pentru scopurile explicit menționate în acest acord.</p>
 <p>Prin semnarea prezentei fișe, confirm că am citit și înțeles termenii acestui acord și că sunt de acord cu prelucrarea datelor mele personale în modul descris mai sus.</p>
-<div class="sig"><div>Prestator:</div><div>Beneficiar: ${S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den')}</div></div><p style="margin-top:14px">Data: ${V(fd(S.dataC),'dataC')}</p>`}
+<div class="sig"><div>Prestator:${SET.sig&&SET.sigC!==false?`<img class="sgi" src="${SET.sig}" alt="Semnătură">`:''}</div><div>Beneficiar: ${S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den')}</div></div><p style="margin-top:14px">Data: ${V(fd(S.dataC),'dataC')}</p>`}
 
 function contractSM(){const pr=PR();return `
 <h1>CONTRACT PRESTARE SERVICII</h1><p class="c">încheiat astăzi ${V(fd(S.dataC),'dataC')}</p>
@@ -499,7 +507,7 @@ function factura(f){FM=fm(f);const fc=f.fc||{},tva=FM.tva,cols=tva?7:6;
   <tr><td style="height:${Math.max(60,300-f.ln.length*40)}px"></td>${'<td></td>'.repeat(cols-1)}</tr></tbody>
   <tfoot>${tva?`<tr class="sub"><td colspan="${cols-3}"></td><td class="r" colspan="2">${E('tf')}</td><td class="r">${m2(invNet(f))}</td></tr><tr class="sub"><td colspan="${cols-3}"></td><td class="r" colspan="2">${E('tt')} ${esc(FM.cota)}%</td><td class="r">${m2(invTVA(f))}</td></tr>`:''}<tr><td colspan="${cols-3}"></td><td class="r" colspan="2">${E('total')}</td><td class="r">${V(m2(invTotal(f)),'ln0p')}</td></tr></tfoot></table>
   ${f.nota?`<div style="margin-top:8px;white-space:pre-line">${V(f.nota,'f_nota')}</div>`:''}
-  <div style="display:flex;justify-content:space-between;margin-top:8px;font-weight:700;font-size:12px"><span>${E('s1')}</span><span>${E('s2')}</span><span>${E('s3')}</span></div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px;font-weight:700;font-size:12px"><span>${E('s1')}</span><span style="text-align:center">${E('s2')}${SET.sig&&SET.sigF?`<br><img class="sgi" src="${SET.sig}" alt="Semnătură">`:''}</span><span>${E('s3')}</span></div>
   <div style="font-size:11px;margin-top:4px">${E('intocmit')} ${esc(SET.intocmit)}</div>
   <div style="font-size:11px;color:#777">${E('n1')}</div>
   <div style="font-size:11px">${E('n2')}</div><div style="font-size:11px">${E('n3')}</div></div>`;FM=null;return r}
@@ -527,7 +535,8 @@ function contractDD(html){const box=document.createElement('div');box.innerHTML=
         return [{text:r.cells[0].textContent},v==='✓'?{svg:CHECK,width:9,alignment:'center'}:{text:v.replace(/✓/g,'x'),alignment:'center'}]});
       const tb={table:{widths:[200,70],body,dontBreakRows:true},fontSize:9,margin:[0,2,0,6],layout:{hLineWidth:()=>.7,vLineWidth:()=>.7,paddingTop:()=>2,paddingBottom:()=>2}};
       push({stack:hold?[hold,tb]:[tb],unbreakable:true});hold=null}
-    else if(k.classList.contains('sig'))push({unbreakable:true,stack:[{columns:[{text:runs(k.children[0])},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,0]});
+    else if(k.classList.contains('sig')){const im=k.querySelector('img.sgi');if(im)im.remove();
+      push({unbreakable:true,stack:[{columns:[{stack:[{text:runs(k.children[0])},...(im?[{image:im.getAttribute('src'),fit:[130,70],margin:[0,4,0,0]}]:[])]},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,0]})}
   }
   return {pageSize:'A4',pageMargins:[42,40,42,40],content:C,defaultStyle:{font:'Roboto',fontSize:9.5,lineHeight:1.22},
     pageBreakBefore:(n,after)=>n.headlineLevel===1&&after.length===0}}
@@ -552,7 +561,7 @@ function facturaDD(f){FM=fm(f);const fc=f.fc||{},fill='#f1f1f1',AC=FM.col||'#2F8
     {margin:[0,16,0,0],table:{headerRows:1,widths:tva?[26,'*',30,30,52,52,52]:[28,'*',32,32,58,58],body},
       layout:{hLineWidth:i=>i===2?.5:0,vLineWidth:(i)=>i>0&&i<n?.5:0,hLineColor:()=>'#e5e5e5',vLineColor:()=>'#e5e5e5',paddingTop:()=>4,paddingBottom:()=>4}},
     ...(f.nota?[{text:f.nota,margin:[0,8,0,0]}]:[]),
-    {margin:[0,8,0,0],columns:[{text:T('s1'),bold:true},{text:T('s2'),bold:true,alignment:'center'},{text:T('s3'),bold:true,alignment:'right'}]},
+    {margin:[0,8,0,0],columns:[{text:T('s1'),bold:true},{stack:[{text:T('s2'),bold:true},...(SET.sig&&SET.sigF?[{image:SET.sig,fit:[120,60],margin:[0,4,0,0]}]:[])],alignment:'center'},{text:T('s3'),bold:true,alignment:'right'}]},
     {text:T('intocmit')+' '+SET.intocmit,fontSize:8,margin:[0,3,0,0]},
     {text:T('n1'),fontSize:8,color:'#777'},
     {text:T('n2'),fontSize:8},{text:T('n3'),fontSize:8}]};FM=null;return dd}
@@ -632,7 +641,7 @@ function render(full){
     $('fmCotaL').classList.toggle('hide',!m.tva);$('fmTvaHint').textContent=m.tva?'Cu TVA: prețul din contract se consideră cu TVA inclus; pe factură apar valoarea fără TVA, TVA-ul și totalul.':''}
   autosave();
 }
-function setView(v){view=v;document.querySelectorAll('nav [data-view]').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
+function setView(v){view=v;if(v==='setari')renderSig();document.querySelectorAll('nav [data-view]').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
   ['work','clienti','setari'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==v));hideWarn();if(v==='clienti'){listClients();doSave().then(listClients)}render(true)}
 
 /* ---------- evenimente ---------- */
@@ -833,6 +842,27 @@ $('bImport').onclick=async()=>{let d;try{d=await api.importBackup()}catch(e){say
   if(d.clienti){CL={...CL,...d.clienti};await api.set('clienti',CL)}
   await loadClients();S=blank();lastSaved='';setView('clienti');say('Backup importat: '+Object.keys(d.clienti||{}).length+' clienți.')};
 $('bDocs').onclick=()=>api.openDocs();
+function renderSig(){const has=!!SET.sig;$('sigImg').style.display=has?'block':'none';$('sigNone').style.display=has?'none':'block';if(has)$('sigImg').src=SET.sig;
+  $('sigC').checked=has&&SET.sigC!==false;$('sigF').checked=has&&!!SET.sigF;$('sigC').disabled=$('sigF').disabled=$('sigDel').disabled=!has}
+function cleanSig(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),W=Math.round(im.width*k),H=Math.round(im.height*k);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);URL.revokeObjectURL(u);
+    const d=g.getImageData(0,0,W,H),p=d.data;let x0=W,y0=H,x1=0,y1=0,R=0,G=0,Bl=0,n=0;
+    for(let i=0;i<p.length;i+=4){const L=(p[i]+p[i+1]+p[i+2])/3;let a=Math.min(1,Math.max(0,(235-L)/145));a=Math.pow(a,.85)*(p[i+3]/255);
+      if(a>.5){R+=p[i];G+=p[i+1];Bl+=p[i+2];n++}p[i+3]=Math.round(a*255);
+      if(a>.25){const j=i/4,x=j%W,y=(j-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(!n){rej(new Error('gol'));return}
+    const cr=[R/n*.8,G/n*.8,Bl/n*.8].map(Math.round);for(let i=0;i<p.length;i+=4){p[i]=cr[0];p[i+1]=cr[1];p[i+2]=cr[2]}
+    g.putImageData(d,0,0);const pd=12;x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(W-1,x1+pd);y1=Math.min(H-1,y1+pd);
+    const s=Math.min(1,600/Math.max(x1-x0,y1-y0)),o=document.createElement('canvas');o.width=Math.round((x1-x0)*s);o.height=Math.round((y1-y0)*s);
+    o.getContext('2d').drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);res(o.toDataURL('image/png'))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+$('sigFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{SET.sig=await cleanSig(f);if(SET.sigC===undefined)SET.sigC=true;saveSet();renderSig();render();say('Semnătura a fost salvată. Apare pe contracte la Prestator.')}
+  catch(err){say('Nu am găsit semnătura în poză. Încearcă o poză pe fundal alb.',true)}};
+$('sigDel').onclick=()=>{SET.sig='';saveSet();renderSig();render();say('Semnătura a fost ștearsă.')};
+$('sigC').onchange=e=>{SET.sigC=e.target.checked;saveSet();render()};
+$('sigF').onchange=e=>{SET.sigF=e.target.checked;saveSet();render()};
 api.onUpdate(i=>{$('updTxt').textContent='Versiune nouă: Acte '+i.version+'. Se instalează singură și repornește aplicația.';$('upd').classList.remove('hide')});
 api.onUpdateProgress(p=>{$('updGo').textContent='Descarc… '+p+'%'});
 $('updGo').onclick=async()=>{await doSave();$('updGo').disabled=true;$('updGo').textContent='Descarc…';
