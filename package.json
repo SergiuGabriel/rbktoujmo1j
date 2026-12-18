@@ -1,0 +1,40 @@
+{
+  "name": "acte",
+  "productName": "Acte",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "author": "Sergiu Gabriel Roșca",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac dir --arm64 --x64 --publish never"
+  },
+  "build": {
+    "appId": "ro.acte.app",
+    "productName": "Acte",
+    "copyright": "Acte",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        "dir"
+      ],
+      "darkModeSupport": true,
+      "minimumSystemVersion": "11.0"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.0.12"
+  }
+}
