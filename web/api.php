@@ -186,6 +186,34 @@ try {
       fail('BNR indisponibil', 502);
     }
 
+    case 'anaf': {
+      need(); if (!$post) fail('POST', 405);
+      $cui = preg_replace('/\D/', '', (string)(body()['cui'] ?? ''));
+      if ($cui === '' || strlen($cui) > 10) fail('CIF invalid.');
+      $ck = 'anaf' . $cui; $c = db()->prepare('SELECT v,t FROM cache WHERE k=?'); $c->execute([$ck]); $c = $c->fetch();
+      if ($c && time() - (int)$c['t'] < 86400) { echo $c['v']; exit; }
+      // ANAF permite o cerere pe secundă
+      $l = db()->query("SELECT t FROM cache WHERE k='anafT'")->fetchColumn(); if ($l && time() - (int)$l < 2) sleep(1);
+      db()->prepare("INSERT INTO cache(k,v,t) VALUES('anafT','',?) ON CONFLICT(k) DO UPDATE SET t=excluded.t")->execute([time()]);
+      $body = json_encode([['cui' => (int)$cui, 'data' => date('Y-m-d')]]); $r = null;
+      if (function_exists('curl_init')) {
+        $h = curl_init('https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva');
+        curl_setopt_array($h, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERAGENT => 'Acte']);
+        $r = curl_exec($h); $code = curl_getinfo($h, CURLINFO_HTTP_CODE); curl_close($h); if ($code !== 200) $r = null;
+      }
+      $j = $r ? json_decode($r, true) : null; $f = $j['found'][0] ?? null;
+      if (!$f) { if (is_array($j)) fail('ANAF nu are date pentru acest CIF.', 404); fail('ANAF nu răspunde acum. Încearcă din nou.', 502); }
+      $g = $f['date_generale'] ?? []; $a = $f['adresa_sediu_social'] ?? [];
+      $tva = !empty($f['inregistrare_scop_Tva']['scpTVA']);
+      $adr = trim((string)($g['adresa'] ?? ''));
+      $out = json_encode(['cui' => $cui, 'tva' => $tva, 'cif' => ($tva ? 'RO' : '') . $cui, 'den' => trim((string)($g['denumire'] ?? '')),
+        'reg' => trim((string)($g['nrRegCom'] ?? '')), 'adresa' => $adr, 'judet' => trim((string)($a['sdenumire_Judet'] ?? '')),
+        'cod' => trim((string)($a['scod_Postal'] ?? ($g['codPostal'] ?? ''))), 'tel' => trim((string)($g['telefon'] ?? '')),
+        'iban' => trim((string)($g['iban'] ?? '')), 'stare' => trim((string)($g['stare_inregistrare'] ?? ''))], JSON_UNESCAPED_UNICODE);
+      db()->prepare("INSERT INTO cache(k,v,t) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,t=excluded.t")->execute([$ck, $out, time()]);
+      echo $out; exit;
+    }
+
     // ---------- pentru adminul site-ului (cu cheia ext) ----------
     case 'ext_users': {
       $r = db()->query('SELECT u.id,u.name,u.admin,u.active,u.created,(SELECT COUNT(*) FROM sessions s WHERE s.user_id=u.id) devices,(SELECT MAX(seen) FROM sessions s WHERE s.user_id=u.id) seen FROM users u ORDER BY u.created')->fetchAll();

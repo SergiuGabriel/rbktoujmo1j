@@ -21,7 +21,7 @@ const who=()=>(S.ctip==='pf'?S.c.nume:S.c.den)||'';
 /* ---------- facturi: valori calculate ---------- */
 const TIP={integral:'Factură integrală',avans:'Factură de avans',final:'Factură finală (cu stornare avans)',rest:'Factură rest de plată'};
 const PRE={integral:'Prestare servicii Video',avans:'Avans prestare servicii Video',final:'Prestare servicii Video',rest:'Rest de plată prestare servicii Video'};
-function clientFromContract(){const c=S.c;return S.ctip==='pf'?{nume:c.nume||'',id:c.cnp||'',reg:'',adresa:c.adresa||''}:{nume:c.den||'',id:c.cif||'',reg:c.reg||'',adresa:c.sediu||''}}
+function clientFromContract(){const c=S.c;return S.ctip==='pf'?{nume:c.nume||'',id:c.cnp||'',reg:'',adresa:c.adresa||''}:{nume:c.den||'',id:c.cif||'',reg:c.reg||'',adresa:c.sediu||'',iban:c.iban||'',banca:c.banca||''}}
 function invSuma(f){if(String(f.suma??'').trim()!=='')return num(f.suma);const p=num(S.pret);if(f.tip==='avans')return 0;
   if(f.tip==='rest')return Math.max(0,p-S.invs.filter(x=>x.tip==='avans').reduce((a,x)=>a+invSuma(x),0));return p}
 const invNr=f=>f.nr||String((+SET.lastNr||0)+1);
@@ -47,7 +47,7 @@ function issues(){const L=[],c=S.c,add=(m,go)=>L.push({m,go});
     if(S.ctip==='pf'){if(!c.nume)add('Lipsește numele clientului','c_nume');
       if(!c.cnp)add('Lipsește CNP-ul','c_cnp');else if(!cnpOk(c.cnp))add('CNP-ul pare greșit','c_cnp');
       if(!c.adresa)add('Lipsește domiciliul','c_adresa');if(!c.tel)add('Lipsește telefonul','c_tel')}
-    else{if(!c.den)add('Lipsește denumirea firmei','c_den');if(!c.cif)add('Lipsește CIF-ul','c_cif');if(!c.sediu)add('Lipsește sediul social','c_sediu')}
+    else{if(!c.den)add('Lipsește denumirea firmei','c_den');if(!c.cif)add('Lipsește CIF-ul','c_cif');else if(!cuiOk(c.cif))add('CIF-ul pare greșit','c_cif');if(c.reg&&!regOk(c.reg))add('Nr. Reg. Com. pare greșit','c_reg');if(ANAFD[cuiN(c.cif)]?.dif?.length)add('Datele firmei diferă de ANAF','anafC');if(!c.sediu)add('Lipsește sediul social','c_sediu')}
     if(baseOf()==='nunta'&&!S.dataE)add('Lipsește data evenimentului','dataE');
     if(baseOf()==='after'&&!S.amDet)add('Lipsește ce se promovează (ex. Goat Rally)','amDet');
     if(!num(S.pret))add('Lipsește prețul','pret');
@@ -84,10 +84,11 @@ const V0=(s,go)=>`<span class="v"${go?` data-go="${go}" title="Clic pentru a mod
 const B=t=>`<p>- ${t}</p>`;
 function party(){const c=S.c;if(TOK)return '{client}';
   if(S.ctip==='pf')return `${V(c.nume,'c_nume')}, CNP ${V(c.cnp,'c_cnp')}${c.ci?', posesor al CI seria și nr. '+V(c.ci,'c_ci'):''}, domiciliat în ${V(c.adresa,'c_adresa')}, nr. Tel. ${V(c.tel,'c_tel')}${c.email?', e-mail '+V(c.email,'c_email'):''}`;
-  return `${V(c.den,'c_den')} cu sediul social în ${V(c.sediu,'c_sediu')}, Cod Înregistrare Fiscală ${V(c.cif,'c_cif')}${c.reg?', Nr. Reg. Com. '+V(c.reg,'c_reg'):''}${c.repr?', reprezentată de '+V(c.repr,'c_repr'):''}`}
-function prest(){if(TOK)return '{prestator}';return `${esc(SET.den)} cu sediul social în ${esc(SET.judet)}, Cod Înregistrare Fiscală ${esc(SET.cif)}, având contul Nr. IBAN: ${esc(SET.iban)}, deschis la ${esc(SET.banca)}, reprezentată de ${esc(SET.repr)}, cu funcția de administrator, în calitate de PRESTATOR.`}
+  return `${V(c.den,'c_den')} cu sediul social în ${V(c.sediu,'c_sediu')}, Cod Înregistrare Fiscală ${V(c.cif,'c_cif')}${c.reg?', Nr. Reg. Com. '+V(c.reg,'c_reg'):''}${c.iban?', având contul Nr. IBAN: '+V(c.iban,'c_iban')+(c.banca?', deschis la '+V(c.banca,'c_banca'):''):''}${c.repr?', reprezentată de '+V(c.repr,'c_repr')+', cu funcția de '+V(c.func||'administrator','c_func'):''}${c.tel?', nr. Tel. '+V(c.tel,'c_ftel'):''}${c.email?', e-mail '+V(c.email,'c_femail'):''}`}
+const P=(s,go)=>`<span data-go="${go}">${esc(s)}</span>`;
+function prest(){if(TOK)return '{prestator}';return `${P(SET.den,'s_den')} cu sediul social în ${P(SET.judet,'s_judet')}, Cod Înregistrare Fiscală ${P(SET.cif,'s_cif')}${SET.reg?', Nr. Reg. Com. '+P(SET.reg,'s_reg'):''}, având contul Nr. IBAN: ${P(SET.iban,'s_iban')}, deschis la ${P(SET.banca,'s_banca')}, reprezentată de ${P(SET.repr,'s_repr')}, cu funcția de administrator, în calitate de PRESTATOR.`}
 function pkTable(){if(!S.tabel)return '<h3 hidden></h3><table hidden></table>';const rows=S.pk.filter(x=>x.n&&(!S.doarBif||x.on));
-  return `<h3>VI. PACHETUL INCLUDE</h3><table class="pk"><tbody>${rows.map(x=>`<tr><td style="width:250px">${esc(x.n)}</td><td style="width:90px;text-align:center">${x.on?V(x.v,'pkBody'):''}</td></tr>`).join('')}</tbody></table>`}
+  return `<h3>VI. PACHETUL INCLUDE</h3><table class="pk" data-go="pkBody" title="Clic pentru a modifica"><tbody>${rows.map(x=>`<tr><td style="width:250px">${esc(x.n)}</td><td style="width:90px;text-align:center">${x.on?V(x.v,'pkBody'):''}</td></tr>`).join('')}</tbody></table>`}
 const COMMON_VIII=`<h3>VIII. CLAUZA PENALĂ</h3>${B('În cazul neîndeplinirii în termenul şi în condiţiile convenite a obligaţiilor contractuale, părţile îşi datorează penalităţile de întârziere în cuantum de 0,05%/zi.')}${B('În cazul rezilierii contractului suma plătită în avans pentru prestație se restituie beneficiarului dacă rezilierea este cerută de prestator.')}${B('În cazul rezilierii contractului suma platita in avans pentru prestatie NU se va restitui beneficiarului daca rezilierea este ceruta de beneficiar, indiferent de motivele invocate, exceptand clauza de forta majora.')}${B('Beneficiarul se obligă să asigure securitatea prestatorului pe tot parcursul evenimentelor și se obligă la plata integrală a daunelor cauzate de eventuala acțiune rău-voitoare sau accidentale a unor terțe persoane participante la evenimentele pentru care s-a solicitat filmarea.')}`;
 const COMMON_X=`<h3>X. FORŢA MAJORĂ</h3>${B('Forţa majoră apără de răspundere partea care o invocă. Prin caz de forţă majoră se înţeleg împrejurările neprevăzute şi inevitabile pentru una dintre părţi, incluzând dar nelimitându-se la: accident, rănire, boală, incendiu, furt, urgenţă familială (rudele de gradul întâi şi doi) sau orice act sau situaţie dincolo de controlul părţilor, recunoscut de lege ca fiind un caz de forţă majoră.')}${B('Partea care invocă forţa majoră va comunica în scris celeilalte părţi dovada intervenirii cazului de forţă majoră. În cazul în care prestatorul nu realizează din vina sa imaginile care fac obiectul acestui contract, el este responsabil în faţa beneficiarului numai pentru sumele plătite de către acesta, neintrând în discuţie orice cheltuieli făcute între timp de către prestator.')}`;
 const COMMON_XII=`<h3>XII. DISPOZIŢII FINALE</h3>${B('Prezentul contract se completează de drept cu prevederile legii Nr. 8/1996 privind drepturile de autor şi drepturile conexe.')}${B('Modificarea prezentului contract se face numai printr-un act adiţional semnat de ambele părţi contractante, de asemenea pe contract nu există cuvinte tăiate/șterse. Prin semnarea acestui contract, atât prestatorul cât şi beneficiarul se obligă să îl respecte întocmai.')}${B('Prezentul contract a fost încheiat în limba română în două exemplare, cate unul pentru fiecare parte.')}`;
@@ -216,10 +217,10 @@ const invTotal=f=>invNet(f)+invTVA(f);
 function factura(f){FM=fm(f);const fc=f.fc||{},tva=FM.tva,cols=tva?7:6;
   const r=`<div style="--ac:${esc(FM.col||'#2F8FD8')}"><div class="inv-h" data-a="hdr"><div style="flex:1">
   <div class="inv-box"><div style="font-size:16px;font-weight:700">${E('titlu')}</div><div>${E('serie')} ${V(invSerie(f)+invNr(f),'f_nr')}</div><div>${E('data')} ${V(fd(invData(f),'/'),'f_data')}</div></div>
-  <div style="font-weight:700">${E('furnizor')}</div><div class="inv-n">${esc(SET.den)}</div>
-  <div>Reg. com.: ${esc(SET.reg)}</div><div>CIF: ${esc(SET.cif)}</div>${tva?`<div>${E('cota')} ${esc(FM.cota)}%</div>`:''}<div>Adresa: ${esc(SET.adresa)}</div><div>IBAN: ${esc(SET.iban)}</div><div>Banca: ${esc(String(SET.banca||'').toUpperCase())}</div><div>Email: ${esc(SET.email)}</div></div>
+  <div style="font-weight:700">${E('furnizor')}</div><div class="inv-n">${P(SET.den,'s_den')}</div>
+  <div>Reg. com.: ${P(SET.reg,'s_reg')}</div><div>CIF: ${P(SET.cif,'s_cif')}</div>${tva?`<div>${E('cota')} ${esc(FM.cota)}%</div>`:''}<div>Adresa: ${P(SET.adresa,'s_adresa')}</div><div>IBAN: ${P(SET.iban,'s_iban')}</div><div>Banca: ${P(String(SET.banca||'').toUpperCase(),'s_banca')}</div><div>Email: ${P(SET.email,'s_email')}</div></div>
   <div style="text-align:right;flex:1"><div style="font-weight:700">${E('client')}</div><div class="inv-n">${V(fc.nume,'fc_nume')}</div>
-  ${fc.reg?`<div>Reg. com.: ${V(fc.reg,'fc_reg')}</div>`:''}<div>${idLbl(fc)}: ${V(fc.id,'fc_id')}</div><div>Adresa: ${V(fc.adresa,'fc_adresa')}</div></div></div>
+  ${fc.reg?`<div>Reg. com.: ${V(fc.reg,'fc_reg')}</div>`:''}<div>${idLbl(fc)}: ${V(fc.id,'fc_id')}</div><div>Adresa: ${V(fc.adresa,'fc_adresa')}</div>${fc.iban?`<div>IBAN: ${V(fc.iban,'fc_iban')}</div>`:''}${fc.banca?`<div>Banca: ${V(String(fc.banca).toUpperCase(),'fc_banca')}</div>`:''}</div></div>
   <table class="it" data-a="tbl"><thead><tr><th style="width:7%">${E('c1')}</th><th>${E('c2')}</th><th style="width:8%">${E('c3')}</th><th style="width:7%">${E('c4')}</th><th style="width:12%">${E('c5')}</th><th style="width:12%">${E('c6')}</th>${tva?`<th style="width:12%">${E('c7')}</th>`:''}</tr></thead>
   <tbody><tr class="idx"><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5(3x4)</td>${tva?'<td>6</td>':''}</tr>
   ${f.ln.map((l,i)=>`<tr><td class="ctr">${i+1}</td><td>${V(l.d,'ln'+i+'d')}</td><td class="ctr">${esc(l.um)}</td><td class="r">${esc(l.q)}</td><td class="r">${V(m2(num(l.p)),'ln'+i+'p')}</td><td class="r">${m2(lnNet(l))}</td>${tva?`<td class="r">${m2(Math.round(lnNet(l)*cota(f))/100)}</td>`:''}</tr>`).join('')}
@@ -254,7 +255,7 @@ function contractDD(html){const box=document.createElement('div');box.innerHTML=
         return [{text:r.cells[0].textContent},v==='✓'?{svg:CHECK,width:9,alignment:'center'}:{text:v.replace(/✓/g,'x'),alignment:'center'}]});
       const tb={table:{widths:[200,70],body,dontBreakRows:true},fontSize:9,margin:[0,2,0,6],layout:{hLineWidth:()=>.7,vLineWidth:()=>.7,paddingTop:()=>2,paddingBottom:()=>2}};
       push({stack:hold?[hold,tb]:[tb],unbreakable:true});hold=null}
-    else if(k.classList.contains('sig'))push({unbreakable:true,stack:[{columns:[{text:runs(k.children[0])},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,0]});
+    else if(k.classList.contains('sig'))push({unbreakable:true,stack:[{columns:[{text:runs(k.children[0])},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,sigOn()?52:0]});
   }
   return {pageSize:'A4',pageMargins:[42,40,42,40],content:C,defaultStyle:{font:'Roboto',fontSize:9.5,lineHeight:1.22},
     pageBreakBefore:(n,after)=>n.headlineLevel===1&&after.length===0}}
@@ -275,7 +276,7 @@ function facturaDD(f){FM=fm(f);const SG=pdfSigs('f'),A=(a,n)=>withSig(n,SG[a]);c
         {text:T('furnizor'),bold:true},{text:SET.den,bold:true,fontSize:12,color:AC},
         'Reg. com.: '+SET.reg,'CIF: '+SET.cif,...(tva?[T('cota')+' '+FM.cota+'%']:[]),'Adresa: '+SET.adresa,'IBAN: '+SET.iban,'Banca: '+String(SET.banca||'').toUpperCase(),'Email: '+SET.email]},
       {width:'*',alignment:'right',margin:[0,72,0,0],stack:[{text:T('client'),bold:true},{text:fc.nume||'',bold:true,fontSize:12,color:AC},
-        ...(fc.reg?['Reg. com.: '+fc.reg]:[]),idLbl(fc)+': '+(fc.id||''),'Adresa: '+(fc.adresa||'')]}]}),
+        ...(fc.reg?['Reg. com.: '+fc.reg]:[]),idLbl(fc)+': '+(fc.id||''),'Adresa: '+(fc.adresa||''),...(fc.iban?['IBAN: '+fc.iban]:[]),...(fc.banca?['Banca: '+String(fc.banca).toUpperCase()]:[])]}]}),
     A('tbl',{margin:[0,16,0,0],table:{headerRows:1,widths:tva?[26,'*',30,30,52,52,52]:[28,'*',32,32,58,58],body},
       layout:{hLineWidth:i=>i===2?.5:0,vLineWidth:(i)=>i>0&&i<n?.5:0,hLineColor:()=>'#e5e5e5',vLineColor:()=>'#e5e5e5',paddingTop:()=>4,paddingBottom:()=>4}}),
     ...(f.nota?[A('nota',{text:f.nota,margin:[0,8,0,0]})]:[]),
@@ -348,10 +349,10 @@ function render(full){
   document.querySelectorAll('[data-ctip]').forEach(b=>b.classList.toggle('on',b.dataset.ctip===S.ctip));
   $('pfF').classList.toggle('hide',S.ctip!=='pf');$('fiF').classList.toggle('hide',S.ctip!=='firma');$('drop').classList.toggle('hide',S.ctip!=='pf');
   $('lblE').classList.toggle('hide',baseOf()!=='nunta'&&baseOf()!=='gol');$('lblSm').classList.toggle('hide',baseOf()!=='sm');$('lblAm').classList.toggle('hide',baseOf()!=='after');
-  const cn=String(S.c.cnp||'').trim();$('cnpHint').textContent=cn&&!cnpOk(cn)?(cn.replace(/\s/g,'').length!==13?'CNP-ul are 13 cifre':'CNP greșit (cifra de control)'):'';
+  cifHints();const cn=String(S.c.cnp||'').trim();$('cnpHint').textContent=cn&&!cnpOk(cn)?(cn.replace(/\s/g,'').length!==13?'CNP-ul are 13 cifre':'CNP greșit (cifra de control)'):'';
   if(full){renderPk();renderPresets();renderModels();renderLn()}
   renderInvs();fillInputs();
-  const f=cur();$('docV').innerHTML=f?factura(f):cHtml(edit);$('docV').classList.toggle('placing',placing);
+  const f=cur();$('docV').innerHTML=f?factura(f):cHtml(edit);$('docV').classList.toggle('placing',placing);$('docV').classList.toggle('sigon',!f&&sigOn());
   $('spBar').classList.toggle('hide',!placing);$('bSig').classList.toggle('on',placing);$('bSig').textContent=placing?'Gata cu semnătura':'Semnătura';
   requestAnimationFrame(placeSigs);
   $('bEdit').classList.toggle('on',edit);$('bEdit').textContent=edit?'Gata cu modificările':(f?'Modifică textele facturii':'Modifică clauzele');
@@ -418,7 +419,7 @@ $('pkSave').onclick=()=>{const n=$('pkName').value.trim(),items=S.pk.filter(x=>x
   SET.pachete=(SET.pachete||[]).filter(p=>p.nume!==n);SET.pachete.push({nume:n,items,pret:S.pret,moneda:S.moneda});saveSet();$('pkName').value='';render(true);say('Pachet salvat: '+n)};
 function goTo(id){
   if(id.startsWith('s_')){if(view!=='setari')setView('setari')}else if(view!=='work')setView('work');
-  if(['c_den','c_sediu','c_cif','c_reg','c_repr'].includes(id)&&S.ctip!=='firma'){S.ctip='firma';render(true)}
+  if(['c_den','c_sediu','c_cif','c_reg','c_repr','c_func','c_iban','c_banca','c_ftel','c_femail'].includes(id)&&S.ctip!=='firma'){S.ctip='firma';render(true)}
   if(id.startsWith('fc_'))$('fcDet').open=true;
   const el=$(id)||(/^ln/.test(id)?$('lnBody'):null);if(!el)return;
   el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -453,6 +454,50 @@ $('addLn').onclick=()=>{const f=cur();f.lnEd=true;f.ln.push({d:'',um:'BUC',q:'1'
 $('reLn').onclick=()=>{const f=cur();f.lnEd=false;f.emis&&(f.ln=invLines(f));render(true)};
 $('reClient').onclick=()=>{const f=cur();f.clEd=false;f.fc=clientFromContract();render(true)};
 $('bNou').onclick=async()=>{await doSave();S=blank();doc='c';lastSaved='';setView('work');say('Client nou.')};
+
+/* ---------- verificare CIF (cifra de control) și Nr. Reg. Com. ---------- */
+const cuiN=v=>String(v||'').toUpperCase().replace(/^\s*RO/,'').replace(/\s/g,'');
+function cuiOk(v){const d=cuiN(v);if(!/^\d{2,10}$/.test(d))return false;const k='753217532',b=d.slice(0,-1).padStart(9,'0');
+  let s=0;for(let i=0;i<9;i++)s+=+b[i]*+k[i];let c=s*10%11;if(c===10)c=0;return c===+d.slice(-1)}
+// vechi: J32/2200/2019 · nou (din 2024): J2019002200325 · plus F/C pentru PFA și cooperative
+const regOk=v=>{const r=String(v||'').trim().toUpperCase().replace(/\s/g,'');return /^[JFC]\d{1,2}\/\d{1,8}\/(19|20)\d{2}$/.test(r)||/^[JFC](19|20)\d{2}\d{6,9}$/.test(r)};
+const normTxt=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
+// după ANAF, compară cu ce e scris; noul format J nu e greșeală dacă e același număr
+function regSame(a,b){const n=x=>{x=String(x||'').toUpperCase().replace(/\s/g,'');let m=/^([JFC])(\d+)\/(\d+)\/(\d{4})$/.exec(x);if(m)return m[1]+m[4]+'.'+(+m[3]);m=/^([JFC])(\d{4})(\d{6})(\d{2,3})$/.exec(x);if(m)return m[1]+m[2]+'.'+(+m[3]);return x};return n(a)===n(b)}
+const ANAFD={};
+function cifHints(){for(const [inp,h] of [['c_cif','cifHint'],['s_cif','sCifHint']]){const v=$(inp)?.value.trim(),el=$(h);if(!el)continue;
+    el.style.color='var(--err)';el.textContent=v&&!cuiOk(v)?(/^\d{2,10}$/.test(cuiN(v))?'CIF greșit (cifra de control nu se potrivește)':'CIF-ul are doar cifre, eventual cu RO în față'):''}
+  const r=$('c_reg')?.value.trim();if($('regHint'))$('regHint').textContent=r&&!regOk(r)?'Format: J32/2200/2019 sau J2019002200325':'';
+  const d=ANAFD[cuiN(S.c.cif)];const box=$('anafDif');if(!box)return;
+  if(S.ctip==='firma'&&d?.dif?.length){box.classList.remove('hide');box.innerHTML='<b>Diferă de ANAF:</b> '+d.dif.map(x=>esc(x)).join(' · ')+' <button class="sm" id="anafUse">Folosește datele ANAF</button>'}else box.classList.add('hide')}
+function anafDiff(r){const c=S.c,dif=[];
+  if(r.den&&c.den&&normTxt(r.den)!==normTxt(c.den))dif.push('denumire: '+r.den);
+  if(r.reg&&c.reg&&!regSame(r.reg,c.reg))dif.push('Nr. Reg. Com.: '+r.reg);
+  if(c.cif&&r.tva!==/^\s*RO/i.test(c.cif))dif.push(r.tva?'e plătitoare de TVA, CIF-ul se scrie '+r.cif:'nu e plătitoare de TVA, CIF-ul se scrie fără RO');
+  if(r.stare&&/radiat|inactiv|suspend/i.test(r.stare))dif.push('stare: '+r.stare);
+  return dif}
+function anafFill(r,all){const c=S.c,set=(k,v)=>{if(v&&(all||!c[k]))c[k]=v};
+  set('den',r.den);set('reg',r.reg);set('sediu',r.adresa);if(!c.iban&&r.iban)c.iban=r.iban;if(!c.tel&&r.tel)c.tel=r.tel;if(all||!c.cif||cuiOk(c.cif))c.cif=r.cif}
+// căutare automată: când CIF-ul scris e valid, se întreabă ANAF singur (o dată pe CIF)
+let anafT=0;function anafAuto(){clearTimeout(anafT);const v=S.c.cif;if(S.ctip!=='firma'||!cuiOk(v))return;const k=cuiN(v);if(ANAFD[k])return;
+  anafT=setTimeout(async()=>{if(cuiN(S.c.cif)!==k)return;$('anafCH').textContent='Caut la ANAF…';
+    try{const r=await api.anaf(k);anafFill(r,false);ANAFD[k]={...r,dif:anafDiff(r)};$('anafCH').textContent=(r.stare?r.stare+' · ':'')+(r.tva?'plătitoare de TVA':'neplătitoare de TVA');render(true)}
+    catch(e){ANAFD[k]={dif:[]};$('anafCH').textContent=e.status===404?'ANAF nu găsește acest CIF.':'ANAF nu răspunde acum; încearcă butonul.'}},700)}
+document.addEventListener('click',e=>{if(e.target.id!=='anafUse')return;const d=ANAFD[cuiN(S.c.cif)];if(!d)return;anafFill(d,true);d.dif=[];render(true);say('Am pus datele de la ANAF.')});
+document.addEventListener('input',e=>{if(e.target.id==='c_cif')anafAuto();if(['c_cif','s_cif','c_reg'].includes(e.target.id))cifHints()});
+
+/* ---------- date firmă de la ANAF (registrul public, după CIF) ---------- */
+async function anafGet(cif,btn,hint){const cui=String(cif||'').replace(/\D/g,'');
+  if(cui.length<2||cui.length>10){say('Scrie întâi CIF-ul firmei.',true);return null}
+  btn.disabled=true;hint.textContent='Caut la ANAF…';
+  try{const r=await api.anaf(cui);hint.textContent=(r.stare?r.stare+' · ':'')+(r.tva?'plătitoare de TVA':'neplătitoare de TVA');return r}
+  catch(e){hint.textContent='';say(e.message||'ANAF nu răspunde acum.',true);return null}finally{btn.disabled=false}}
+$('anafC').onclick=async()=>{const r=await anafGet(S.c.cif,$('anafC'),$('anafCH'));if(!r)return;
+  anafFill(r,true);ANAFD[cuiN(r.cif)]={...r,dif:[]};render(true);say('Date luate de la ANAF: '+r.den)};
+$('anafS').onclick=async()=>{const r=await anafGet(SET.cif,$('anafS'),$('anafSH'));if(!r)return;
+  const ch=[];if(r.den&&r.den!==SET.den){SET.den=r.den;ch.push('denumirea')}if(r.reg&&r.reg!==SET.reg){SET.reg=r.reg;ch.push('Nr. Reg. Com. → '+r.reg)}
+  if(!SET.adresa&&r.adresa){SET.adresa=r.adresa;ch.push('adresa')}
+  saveSet();render(true);say(ch.length?'Actualizat: '+ch.join(', '):'Datele firmei sunt deja la zi.')};
 
 /* ---------- curs BNR direct de la bnr.ro ---------- */
 async function getBnr(quiet){
@@ -654,7 +699,7 @@ const sigOn=()=>!!SET.sig&&(cur()?!!SET.sigF:SET.sigC!==false);
 function defSp(){const f=cur();
   if(f)return [{a:'sl',dx:250,dy:16,w:110}];
   const box=document.createElement('div');box.innerHTML=cHtml(false);
-  return [...box.querySelectorAll('.sig')].map(e=>({a:e.dataset.a,dx:0,dy:e.dataset.a&&e.textContent.includes('PRESTATOR,')?56:20,w:150}))}
+  return [...box.querySelectorAll('.sig')].map(e=>({a:e.dataset.a,...(e.textContent.includes('PRESTATOR,')?{dx:0,dy:16,w:100}:{dx:78,dy:2,w:88})}))}
 const sps=()=>(SET.sp??={})[spKey()]??defSp();
 function anchorEl(doc,a){let el=doc.querySelector(`[data-a="${CSS.escape(a)}"]`);if(el)return el;
   const m=/^b(\d+)$/.exec(a||'');if(m)for(let i=+m[1]-1;i>=0;i--){el=doc.querySelector(`[data-a="b${i}"]`);if(el)return el}return null}

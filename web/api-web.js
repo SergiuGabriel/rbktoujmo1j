@@ -27,6 +27,7 @@
     putClient: (c) => call('client', c),
     delClient: (id) => call('client', { id, _delete: 1 }),
     bnr: () => call('bnr'),
+    anaf: (cui) => call('anaf', { cui }),
     users: () => call('users'),
     addUser: (name) => call('user_add', { name }),
     invite: (user) => call('invite', user ? { user } : {}),
