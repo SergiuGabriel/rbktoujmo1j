@@ -99,10 +99,26 @@ function selfUpdate(bool $force = false): array {
   return ['checked' => true, 'updated' => $new];
 }
 
+// ---------- legătură pentru adminul site-ului principal (server la server) ----------
+// Cheia se generează singură pe server, în folderul de date (în afara site-ului). Adminul site-ului o citește de acolo.
+function extKey(): string {
+  $f = dataDir() . '/ext.key';
+  if (!is_file($f)) { file_put_contents($f, bin2hex(random_bytes(32))); @chmod($f, 0600); }
+  return trim((string)file_get_contents($f));
+}
+function extAuth(): bool {
+  $key = extKey();
+  $k = $_SERVER['HTTP_X_ACTE_KEY'] ?? '';
+  if ($k === '' && preg_match('/^Bearer\s+(\S+)$/', $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''), $m)) $k = $m[1];
+  return $k !== '' && hash_equals($key, $k);
+}
+
 $a = $_GET['a'] ?? '';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+$ext = str_starts_with($a, 'ext_');
+if ($ext && !extAuth()) fail('Cheie greșită.', 403);
 // orice modificare cere antetul propriu: un formular de pe alt site nu-l poate trimite
-if ($post && ($_SERVER['HTTP_X_ACTE'] ?? '') !== '1') fail('Cerere respinsă.', 403);
+if ($post && !$ext && ($_SERVER['HTTP_X_ACTE'] ?? '') !== '1') fail('Cerere respinsă.', 403);
 
 try {
   switch ($a) {
@@ -168,6 +184,30 @@ try {
       }
       if ($c) { echo $c['v']; exit; }
       fail('BNR indisponibil', 502);
+    }
+
+    // ---------- pentru adminul site-ului (cu cheia ext) ----------
+    case 'ext_users': {
+      $r = db()->query('SELECT u.id,u.name,u.admin,u.active,u.created,(SELECT COUNT(*) FROM sessions s WHERE s.user_id=u.id) devices,(SELECT MAX(seen) FROM sessions s WHERE s.user_id=u.id) seen FROM users u ORDER BY u.created')->fetchAll();
+      out(array_map(fn($x) => ['id' => (int)$x['id'], 'name' => $x['name'], 'admin' => (bool)$x['admin'], 'active' => (bool)$x['active'], 'devices' => (int)$x['devices'], 'last_seen' => (int)$x['seen'], 'created' => (int)$x['created']], $r));
+    }
+    case 'ext_add': {
+      if (!$post) fail('POST', 405); $n = trim((string)(body()['name'] ?? '')); if ($n === '') fail('Lipsește name.');
+      db()->prepare('INSERT INTO users(name,admin,created) VALUES(?,0,?)')->execute([mb_substr($n, 0, 80), time()]);
+      $id = (int)db()->lastInsertId(); out(['id' => $id, 'link' => inviteLink($id)]);
+    }
+    case 'ext_invite': {
+      if (!$post) fail('POST', 405); $uid = (int)(body()['user'] ?? 0);
+      $s = db()->prepare('SELECT active FROM users WHERE id=?'); $s->execute([$uid]); $act = $s->fetchColumn();
+      if ($act === false) fail('Utilizator inexistent.', 404); if (!$act) fail('Accesul e scos. Folosește ext_revoke cu restore=1.', 409);
+      out(['link' => inviteLink($uid)]);
+    }
+    case 'ext_revoke': {
+      if (!$post) fail('POST', 405); $uid = (int)(body()['user'] ?? 0); $restore = !empty(body()['restore']);
+      $s = db()->prepare('SELECT admin FROM users WHERE id=?'); $s->execute([$uid]); $adm = $s->fetchColumn();
+      if ($adm === false) fail('Utilizator inexistent.', 404); if ($adm && !$restore) fail('Administratorul nu poate fi scos.', 409);
+      if (!$restore) { db()->prepare('DELETE FROM sessions WHERE user_id=?')->execute([$uid]); db()->prepare('DELETE FROM invites WHERE user_id=?')->execute([$uid]); }
+      db()->prepare('UPDATE users SET active=? WHERE id=?')->execute([$restore ? 1 : 0, $uid]); out(['ok' => true]);
     }
 
     // ---------- administrare (doar tu) ----------
