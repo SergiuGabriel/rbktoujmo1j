@@ -130,7 +130,9 @@ ${pkTable()}
 ${COMMON_VIII}
 <h3>IX. REZILIEREA CONTRACTULUI</h3>${B('Contractul poate fi reziliat în cazul în care evenimentul pentru care s-a solicitat pachetul de servicii nu mai are loc sau dacă prestatorul se află în imposibilitatea de a onora contractul ca urmare a imprejurărilor independente de voința sa (boală gravă ce conduce către invaliditate în condițiile prevăzute de lege, deces în familie/prieteni apropiați, probleme în familie grave).')}${B('Dacă prestatorul este în imposibilitatea de a presta, din cauze tehnice (defectarea camerei video în timpul evenimentelor), acesta va continua cu o singură cameră, iar dacă se defectează ambele obiecte cu care se filmează, va restitui necondiționat avansul primit fară a avea vreo alta obligație.')}
 ${COMMON_X}${COMMON_XII}${sig()}
-<div class="html2pdf__page-break"></div>
+${gdpr()}`}
+
+const gdpr=()=>`<div class="html2pdf__page-break"></div>
 <h1 style="color:#111;margin-top:10px">ACORD PRIVIND PRELUCRAREA DATELOR CU CARACTER PERSONAL</h1>
 <p style="margin-top:12px">Prin semnarea prezentei fișe, confirm că am citit și înțeles termenii acestui acord și că sunt de acord cu prelucrarea datelor mele personale în modul descris în continuare:</p>
 <p><b>Colectarea Datelor:</b> Accept să îmi fie colectate datele mele personale, care includ nume, prenume, număr de identificare personală (CNP), serie și număr act de identitate, detalii de contact, precum și orice alte date necesare pentru încheierea contractului.</p>
@@ -139,8 +141,7 @@ ${COMMON_X}${COMMON_XII}${sig()}
 <p><b>Drepturile Mele:</b> Înțeleg că am dreptul de a accesa, rectifica, șterge sau limita prelucrarea datelor mele personale. De asemenea, am dreptul de a mă opune prelucrării datelor mele și dreptul de a-mi retrage acest acord în orice moment, fără a afecta legalitatea prelucrării efectuate pe baza consimțământului înainte de retragere.</p>
 <p><b>Transferul Datelor:</b> Nu voi permite transferul datelor mele personale către terțe părți, cu excepția cazurilor prevăzute de lege sau pentru scopurile explicit menționate în acest acord.</p>
 <p>Prin semnarea prezentei fișe, confirm că am citit și înțeles termenii acestui acord și că sunt de acord cu prelucrarea datelor mele personale în modul descris mai sus.</p>
-<div class="sig"><div>Prestator:</div><div>Beneficiar: ${S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den')}</div></div><p style="margin-top:14px">Data: ${V(fd(S.dataC),'dataC')}</p>`}
-
+<div class="sig"><div>Prestator:</div><div>Beneficiar: ${S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den')}</div></div><p style="margin-top:14px">Data: ${V(fd(S.dataC),'dataC')}</p>`;
 function contractSM(){const pr=PR(),AM=baseOf()==='after';return `
 <h1>CONTRACT PRESTARE SERVICII</h1><p class="c">încheiat astăzi ${V(fd(S.dataC),'dataC')}</p>
 <h3>I. PĂRŢILE CONTRACTANTE</h3>
@@ -166,9 +167,10 @@ ${pkTable()}
 <h3>VII. LIMITARI TEHNICE</h3>${VII3}
 ${COMMON_VIII}
 <h3>IX. REZILIEREA CONTRACTULUI</h3>${B('Contractul poate fi reziliat în cazul în care evenimentul pentru care s-a solicitat pachetul de servicii nu mai are loc sau dacă prestatorul se află în imposibilitatea de a onora contractul ca urmare a imprejurărilor independente de voința sa (boală gravă ce conduce către invaliditate în condițiile prevăzute de lege, deces în familie/prieteni apropiați, probleme în familie grave).')}${B('În situația rezilierii contractului, din inițiativa beneficiarului, se va restitui suma platită în avans doar dacă se înștiințează, în scris sau verbal, prestatorul asupra nedesfășurării evenimentului cu minim 90 zile înainte de data la care s-ar fi executat.')}${B('Avansul se restituie la 3 luni după reziliere, după ce s-a făcut dovada că evenimentul într-adevăr nu a avut loc.')}${B('Dacă prestatorul este în imposibilitatea de a presta, din cauze tehnice (defectarea camerei video inainte sau în timpul evenimentelor), va restitui necondiționat avansul primit fară a avea vreo alta obligație.')}${B('Daca prestatorul nu a perceput avans inainte de eveniment, isi rezerva dreptul de a rezilia contractul oricand, inainte de eveniment.')}
-${COMMON_X}${COMMON_XII}${sig()}`}
+${COMMON_X}${COMMON_XII}${sig()}
+${gdpr()}`}
 /* ---------- clauze modificate ---------- */
-let edit=false,hasV={};
+let edit=false,hasV={},lastDoc='c';
 const ovs=()=>((S.ov??={})[S.tip]??={});
 const baseOf=()=>S.base||(['sm','after'].includes(S.tip)?S.tip:'nunta');
 const tipName=t=>t==='sm'?'Social media':t==='after'?'Aftermovie':t==='nunta'?'Nuntă':(SET.modele?.find(m=>m.id===t)?.nume||'Model propriu');
@@ -176,7 +178,8 @@ function contractGol(){return `<h1>CONTRACT PRESTARE SERVICII</h1><p class="c">�
 <h3>I. PĂRŢILE CONTRACTANTE</h3><p>1. ${party()}, în calitate de BENEFICIAR, şi</p><p>2. ${prest()}</p>
 <h3>II. OBIECTUL CONTRACTULUI</h3><p>- </p>
 <h3>III. VALOAREA CONTRACTUALĂ</h3>${B('Beneficiarul va plăti prestatorului suma de '+PR()+'.')}
-${pkTable()}${sig()}`}
+${pkTable()}${sig()}
+${gdpr()}`}
 const GEN={nunta:()=>contractNunta(),sm:()=>contractSM(),after:()=>contractSM(),gol:()=>contractGol()};
 const EXP={eveniment:()=>V(S.amDet,'amDet'),client:()=>party(),prestator:()=>prest(),'data contract':()=>V(fd(S.dataC),'dataC'),'data eveniment':()=>V(fd(S.dataE),'dataE'),detalii:()=>V(S.smDet,'smDet'),nume:()=>S.ctip==='pf'?V(S.c.nume,'c_nume'):V(S.c.den,'c_den'),pret:()=>PR()};
 const expand=t=>esc(t).replace(/\{([^{}]+)\}/g,(m,k)=>{const f=EXP[k.trim().toLowerCase()];return f?f():m});
@@ -255,7 +258,7 @@ function contractDD(html){const box=document.createElement('div');box.innerHTML=
         return [{text:r.cells[0].textContent},v==='✓'?{svg:CHECK,width:9,alignment:'center'}:{text:v.replace(/✓/g,'x'),alignment:'center'}]});
       const tb={table:{widths:[200,70],body,dontBreakRows:true},fontSize:9,margin:[0,2,0,6],layout:{hLineWidth:()=>.7,vLineWidth:()=>.7,paddingTop:()=>2,paddingBottom:()=>2}};
       push({stack:hold?[hold,tb]:[tb],unbreakable:true});hold=null}
-    else if(k.classList.contains('sig'))push({unbreakable:true,stack:[{columns:[{text:runs(k.children[0])},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,sigOn()?52:0]});
+    else if(k.classList.contains('sig'))push({unbreakable:true,stack:[{columns:[{text:runs(k.children[0])},{text:runs(k.children[1]),alignment:'right'}]}],margin:[0,18,0,sigOn()?75:0]});
   }
   return {pageSize:'A4',pageMargins:[42,40,42,40],content:C,defaultStyle:{font:'Roboto',fontSize:9.5,lineHeight:1.22},
     pageBreakBefore:(n,after)=>n.headlineLevel===1&&after.length===0}}
@@ -352,7 +355,7 @@ function render(full){
   cifHints();const cn=String(S.c.cnp||'').trim();$('cnpHint').textContent=cn&&!cnpOk(cn)?(cn.replace(/\s/g,'').length!==13?'CNP-ul are 13 cifre':'CNP greșit (cifra de control)'):'';
   if(full){renderPk();renderPresets();renderModels();renderLn()}
   renderInvs();fillInputs();
-  const f=cur();$('docV').innerHTML=f?factura(f):cHtml(edit);$('docV').classList.toggle('placing',placing);$('docV').classList.toggle('sigon',!f&&sigOn());
+  const f=cur();$('docV').innerHTML=f?factura(f):cHtml(edit);$('docV').classList.toggle('placing',placing);$('docV').classList.toggle('sigon',!f&&sigOn());document.querySelectorAll('.cOnly').forEach(e=>e.classList.toggle('hide',!!f));if(f&&lastDoc!==f.id){$('fcDet').open=true;document.querySelector('#t-work .side')?.scrollTo(0,0)}lastDoc=f?f.id:'c';
   $('spBar').classList.toggle('hide',!placing);$('bSig').classList.toggle('on',placing);$('bSig').textContent=placing?'Gata cu semnătura':'Semnătura';
   requestAnimationFrame(placeSigs);
   $('bEdit').classList.toggle('on',edit);$('bEdit').textContent=edit?'Gata cu modificările':(f?'Modifică textele facturii':'Modifică clauzele');
@@ -373,7 +376,58 @@ function pickTip(t){const m=SET.modele?.find(x=>x.id===t);S.tip=t;S.base=m?m.bas
 function renderModels(){const M=SET.modele||[];
   $('tipRow').innerHTML=[{id:'nunta',nume:'Nuntă'},{id:'sm',nume:'Social media'},{id:'after',nume:'Aftermovie'},...M].map(m=>`<button data-tip="${esc(m.id)}" class="${S.tip===m.id?'on':''}">${esc(m.nume)}</button>`).join('')+'<button class="dash" data-newm="1">+ Model nou</button>';
   $('modelList').innerHTML=M.length?M.map(m=>`<div class="cl"><div style="flex:1"><div style="font-weight:600">${esc(m.nume)}</div><div class="hint">pornit de la: ${m.base==='gol'?'model gol':tipName(m.base)}</div></div><button class="sm" data-mdel="${esc(m.id)}">${mArm===m.id?'Sigur? Apasă din nou':'Șterge'}</button></div>`).join(''):'<p class="hint">Ai modelele Nuntă și Social media. Adaugi altele din pasul 1, cu „+ Model nou”.</p>'}
-$('mCreate').onclick=()=>{const n=$('mName').value.trim(),b=$('mBase').value;if(!n){say('Scrie un nume pentru model.',true);$('mName').focus();return}
+/* ---------- model nou dintr-un fișier: Word (.docx) sau text ---------- */
+async function unzipEntry(buf,name){const v=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zip');let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),td=new TextDecoder();
+  for(let k=0;k<n;k++){const meth=v.getUint16(p+10,true),csz=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+    const fn=td.decode(u8.subarray(p+46,p+46+fl));p+=46+fl+xl+cl;if(fn!==name)continue;
+    const d=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),raw=u8.subarray(d,d+csz);
+    if(meth===0)return td.decode(raw);
+    const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(s).text()}
+  throw new Error('docx')}
+async function fileParas(f){
+  if(/\.docx$/i.test(f.name)){const x=new DOMParser().parseFromString(await unzipEntry(await f.arrayBuffer(),'word/document.xml'),'application/xml');
+    const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',out=[];
+    const ptxt=p=>{let t='';p.querySelectorAll('*').forEach(n=>{if(n.namespaceURI!==W)return;if(n.localName==='t')t+=n.textContent;else if(n.localName==='tab')t+=' ';else if(n.localName==='br')t+='\n'});return t};
+    const body=x.getElementsByTagNameNS(W,'body')[0];
+    for(const n of body?body.children:[]){if(n.localName==='p')out.push(ptxt(n));
+      else if(n.localName==='tbl')for(const r of n.getElementsByTagNameNS(W,'tr'))out.push([...r.getElementsByTagNameNS(W,'tc')].map(c=>[...c.getElementsByTagNameNS(W,'p')].map(ptxt).join(' ').trim()).filter(Boolean).join(' | '))}
+    return out}
+  if(/\.(txt|md)$/i.test(f.name)||f.type.startsWith('text/'))return (await f.text()).split(/\r?\n/);
+  throw new Error('format')}
+// păstrează corpul contractului; titlul, părțile, semnăturile și acordul GDPR le pune aplicația singură
+function importBody(lines){let L=lines.map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const up=t=>t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const caps=t=>t.length<80&&/[A-ZĂÂÎȘŞȚŢ]{3}/.test(t)&&t===t.toUpperCase()&&!/[.;,]$/.test(t);
+  const head=t=>/^[IVXLC]+\.\s?\S/.test(t)||caps(t);
+  const g=L.findIndex(t=>/^ACORD PRIVIND PRELUCRAREA/.test(up(t)));if(g>=0)L=L.slice(0,g);
+  let i=0;while(i<L.length&&i<4&&(/^CONTRACT\b/.test(up(L[i]))||/^(INCHEIAT|NR\.?\s|DIN DATA)/.test(up(L[i]))))i++;
+  const pa=L.findIndex(t=>/PARTILE CONTRACTANTE/.test(up(t)));
+  if(pa>=0&&pa<12){let j=pa+1;while(j<L.length&&!head(L[j]))j++;i=Math.max(i,j)}
+  let e=L.length;for(let k=L.length-1;k>=Math.max(i,L.length-8);k--){if(/^(PRESTATOR|BENEFICIAR|SEMNATURA)\b.{0,30}$/.test(up(L[k]))||/^[._]{3,}$/.test(L[k]))e=k}
+  const R=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'][n]||String(n);
+  let nr=1,sub=0;const out=[];
+  for(const t of L.slice(i,e)){
+    if(/^(PRESTATORUL|BENEFICIARUL|PRESTATOR|BENEFICIAR)$/.test(up(t))){out.push(String.fromCharCode(65+sub++)+'. '+t);continue}
+    if(/^[IVXLC]+\.\s?\S/.test(t)){nr++;sub=0;out.push(t.replace(/^([IVXLC]+)\.\s?/,'$1. '));continue}
+    if(caps(t)){nr++;sub=0;out.push(R(nr)+'. '+t);continue}
+    out.push(/^[-•–]/.test(t)||/^\d+[.)]/.test(t)?t.replace(/^[•–]\s*/,'- '):'- '+t)}
+  // prima sumă din contract devine câmpul automat de preț
+  const k=out.findIndex(t=>/suma de\s*[\d.,\s]+\s*(RON|LEI|EURO|EUR|€)/i.test(t));
+  if(k>=0)out[k]=out[k].replace(/suma de\s*[\d.,\s]+\s*(RON|LEI|EURO|EUR|€)/i,'suma de {pret}');
+  return out}
+$('mBase').onchange=()=>{if($('mBase').value==='fisier')$('mFile').click()};
+$('mFile').onchange=async()=>{const f=$('mFile').files[0];$('mFile').value='';if(!f)return;let body;
+  try{body=importBody(await fileParas(f))}catch(e){say(e.message==='format'?'Merge cu fișiere Word (.docx) sau text. Un PDF îl salvezi întâi ca Word.':'Nu am putut citi fișierul. Salvează-l din Word ca .docx și încearcă iar.',true);return}
+  if(body.length<2){say('Nu am găsit text în fișier.',true);return}
+  const n=$('mName').value.trim()||f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+  // în modelul gol: după părți (blocul 4) vine textul tău; obiectul și valoarea goale se scot
+  const m={id:uid('m'),nume:n,base:'gol',ov:{4:{add:body},5:{del:true},6:{del:true},7:{del:true},8:{del:true}}};
+  (SET.modele??=[]).push(m);saveSet();$('mName').value='';$('mBase').value='nunta';$('newM').classList.add('hide');
+  pickTip(m.id);edit=true;render(true);
+  say('Model „'+n+'” creat din '+f.name+': '+body.length+' paragrafe. Părțile, semnăturile și acordul GDPR le pune aplicația. Înlocuiește prețul și datele din text cu câmpurile automate de sus.')};
+$('mCreate').onclick=()=>{const n=$('mName').value.trim(),b=$('mBase').value;if(b==='fisier'){$('mFile').click();return}if(!n){say('Scrie un nume pentru model.',true);$('mName').focus();return}
   const m={id:uid('m'),nume:n,base:b,ov:b==='gol'?{}:cp(S.tip===b?ovs():SET.ov?.[b])};(SET.modele??=[]).push(m);saveSet();$('mName').value='';$('newM').classList.add('hide');
   pickTip(m.id);edit=true;render(true);say('Model nou: '+n+'. Modifică textul, apoi apasă „Păstrează modificările în model”.')};
 $('tokRow').addEventListener('mousedown',e=>e.preventDefault());
@@ -702,8 +756,8 @@ const sigOn=()=>!!SET.sig&&(cur()?!!SET.sigF:SET.sigC!==false);
 function defSp(){const f=cur();
   if(f)return [{a:'sl',dx:250,dy:16,w:110}];
   const box=document.createElement('div');box.innerHTML=cHtml(false);
-  return [...box.querySelectorAll('.sig')].map(e=>({a:e.dataset.a,...(e.textContent.includes('PRESTATOR,')?{dx:0,dy:16,w:100}:{dx:78,dy:2,w:88})}))}
-const oldDef=L=>Array.isArray(L)&&L.length&&L.every(p=>p.dx===0&&p.w===150&&(p.dy===56||p.dy===20));
+  return [...box.querySelectorAll('.sig')].map(e=>({a:e.dataset.a,...(e.textContent.includes('PRESTATOR,')?{dx:0,dy:60,w:90}:{dx:0,dy:22,w:80})}))}
+const oldDef=L=>Array.isArray(L)&&L.length&&L.every(p=>(p.dx===0&&p.w===150&&(p.dy===56||p.dy===20))||(p.dx===0&&p.dy===16&&p.w===100)||(p.dx===78&&p.dy===2&&p.w===88));
 const sps=()=>{const L=(SET.sp??={})[spKey()];return L&&!oldDef(L)?L:defSp()};
 function anchorEl(doc,a){let el=doc.querySelector(`[data-a="${CSS.escape(a)}"]`);if(el)return el;
   const m=/^b(\d+)$/.exec(a||'');if(m)for(let i=+m[1]-1;i>=0;i--){el=doc.querySelector(`[data-a="b${i}"]`);if(el)return el}return null}

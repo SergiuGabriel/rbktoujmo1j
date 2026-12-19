@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Acte</title>
-<meta name="acte-version" content="2.0.7">
+<meta name="acte-version" content="2.0.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Acte">
@@ -96,7 +96,7 @@ main{display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start;ma
 .doc .html2pdf__page-break{border-top:1px dashed #bbb;margin:22px 0}
 .doc table.pk{border-collapse:collapse;margin:6px 0 8px}
 .doc table.pk td{border:1px solid #111;padding:2px 8px;font-size:12px}
-.sig{display:flex;justify-content:space-between;margin-top:26px;gap:20px}.doc.sigon .sig{margin-bottom:70px}table.pk{cursor:pointer}.doc{position:relative}.sgo{position:absolute;z-index:3;pointer-events:none}.sgo img{width:100%;display:block}.sgo.mv{pointer-events:auto;cursor:grab;outline:1.5px dashed #1E5FA8;outline-offset:2px;background:rgba(30,95,168,.04)}.sgo.drag{cursor:grabbing}
+.sig{display:flex;justify-content:space-between;margin-top:26px;gap:20px}.doc.sigon .sig{margin-bottom:100px}table.pk{cursor:pointer}.doc{position:relative}.sgo{position:absolute;z-index:3;pointer-events:none}.sgo img{width:100%;display:block}.sgo.mv{pointer-events:auto;cursor:grab;outline:1.5px dashed #1E5FA8;outline-offset:2px;background:rgba(30,95,168,.04)}.sgo.drag{cursor:grabbing}
 .sgo .x{position:absolute;top:-14px;right:-14px;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px;background:#fff;color:#A32D2D;border-color:#A32D2D}.sgo .rz{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:3px;background:#1E5FA8;cursor:nwse-resize}
 .doc.placing{cursor:copy}
 .inv-h{display:flex;justify-content:space-between;gap:20px;align-items:flex-end}
@@ -132,10 +132,10 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
 
 <main id="t-work">
   <section class="side">
-    <div class="card">
+    <div class="card cOnly">
       <div class="row sp"><h2><span class="step">1</span>Client</h2><span id="ocrSt" class="hint"></span></div>
       <div class="row" id="tipRow"></div>
-      <div class="row hide" id="newM"><input id="mName" placeholder="Nume model (ex. Botez)" style="flex:1;min-width:140px"><select id="mBase" style="width:auto"><option value="nunta">pornind de la Nuntă</option><option value="sm">pornind de la Social media</option><option value="after">pornind de la Aftermovie</option><option value="gol">gol (lipesc textul meu)</option></select><button class="sm pri" id="mCreate">Creează</button></div>
+      <div class="row hide" id="newM"><input id="mName" placeholder="Nume model (ex. Botez)" style="flex:1;min-width:140px"><select id="mBase" style="width:auto"><option value="nunta">pornind de la Nuntă</option><option value="sm">pornind de la Social media</option><option value="after">pornind de la Aftermovie</option><option value="gol">gol (lipesc textul meu)</option><option value="fisier">din fișierul meu (Word .docx sau text)</option></select><button class="sm pri" id="mCreate">Creează</button><input type="file" id="mFile" accept=".docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" style="position:absolute;opacity:0;width:1px;height:1px"></div>
       <div class="row">
         <button data-ctip="pf" class="on sm">Persoană fizică</button>
         <button data-ctip="firma" class="sm">Firmă</button>
@@ -182,7 +182,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
       </div>
     </div>
 
-    <div class="card">
+    <div class="card cOnly">
       <h2><span class="step">2</span>Contract și preț</h2>
       <div class="g2">
         <label class="f">Data contractului<input type="date" id="dataC" data-k="dataC"></label>
@@ -196,7 +196,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
       <label class="f" id="lblSm">Onorariul este pentru prestația artistică de…<input id="smDet" data-k="smDet"></label>
     </div>
 
-    <div class="card">
+    <div class="card cOnly">
       <div class="row sp"><h2><span class="step">3</span>Pachet</h2><button class="dash" id="addPk">+ Adaugă serviciu</button></div>
       <div class="row" id="presets"></div>
       <div class="row" style="font-size:14px">
@@ -336,11 +336,11 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
 </main>
 
 </div>
-<script src="api-web.js?v=2.0.7"></script>
+<script src="api-web.js?v=2.0.8"></script>
 <script src="vendor/pdfmake.min.js"></script>
 <script src="vendor/vfs_fonts.js"></script>
 <script src="vendor/ocr/tesseract.min.js"></script>
-<script src="ocr-parse.js?v=2.0.7"></script>
-<script src="app.js?v=2.0.7"></script>
+<script src="ocr-parse.js?v=2.0.8"></script>
+<script src="app.js?v=2.0.8"></script>
 </body>
 </html>
