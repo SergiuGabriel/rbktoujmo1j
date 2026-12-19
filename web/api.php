@@ -123,7 +123,7 @@ if ($post && !$ext && ($_SERVER['HTTP_X_ACTE'] ?? '') !== '1') fail('Cerere resp
 try {
   switch ($a) {
     case 'health': out(['ok' => true, 'php' => PHP_VERSION, 'version' => localVersion(), 'zip' => class_exists('ZipArchive'), 'curl' => function_exists('curl_init'), 'users' => (int)db()->query('SELECT COUNT(*) FROM users')->fetchColumn()]);
-    case 'update': { $u = need(); $force = $post && !empty(body()['force']) && $u['admin']; out(selfUpdate($force)); }
+    case 'update': { $u = user(); $force = $post && $u && !empty(body()['force']) && $u['admin']; out(selfUpdate($force)); }
 
     // primul cont (administratorul): doar cu cheia din config.php, și doar cât timp nu există niciun cont
     case 'setup': {
