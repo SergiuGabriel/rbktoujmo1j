@@ -477,7 +477,7 @@ function anafDiff(r){const c=S.c,dif=[];
   if(r.stare&&/radiat|inactiv|suspend/i.test(r.stare))dif.push('stare: '+r.stare);
   return dif}
 function anafFill(r,all){const c=S.c,set=(k,v)=>{if(v&&(all||!c[k]))c[k]=v};
-  set('den',r.den);set('reg',r.reg);set('sediu',r.adresa);if(!c.iban&&r.iban)c.iban=r.iban;if(!c.tel&&r.tel)c.tel=r.tel;if(all||!c.cif||cuiOk(c.cif))c.cif=r.cif}
+  if(!c.den||normTxt(c.den)!==normTxt(r.den))set('den',r.den);set('reg',r.reg);set('sediu',r.adresa);if(!c.iban&&r.iban)c.iban=r.iban;if(!c.tel&&r.tel)c.tel=r.tel;if(all||!c.cif||cuiOk(c.cif))c.cif=r.cif}
 // căutare automată: când CIF-ul scris e valid, se întreabă ANAF singur (o dată pe CIF)
 let anafT=0;function anafAuto(){clearTimeout(anafT);const v=S.c.cif;if(S.ctip!=='firma'||!cuiOk(v))return;const k=cuiN(v);if(ANAFD[k])return;
   anafT=setTimeout(async()=>{if(cuiN(S.c.cif)!==k)return;$('anafCH').textContent='Caut la ANAF…';
@@ -495,7 +495,7 @@ async function anafGet(cif,btn,hint){const cui=String(cif||'').replace(/\D/g,'')
 $('anafC').onclick=async()=>{const r=await anafGet(S.c.cif,$('anafC'),$('anafCH'));if(!r)return;
   anafFill(r,true);ANAFD[cuiN(r.cif)]={...r,dif:[]};render(true);say('Date luate de la ANAF: '+r.den)};
 $('anafS').onclick=async()=>{const r=await anafGet(SET.cif,$('anafS'),$('anafSH'));if(!r)return;
-  const ch=[];if(r.den&&r.den!==SET.den){SET.den=r.den;ch.push('denumirea')}if(r.reg&&r.reg!==SET.reg){SET.reg=r.reg;ch.push('Nr. Reg. Com. → '+r.reg)}
+  const ch=[];if(r.den&&normTxt(r.den)!==normTxt(SET.den)){SET.den=r.den;ch.push('denumirea')}if(r.reg&&r.reg!==SET.reg){SET.reg=r.reg;ch.push('Nr. Reg. Com. → '+r.reg)}
   if(!SET.adresa&&r.adresa){SET.adresa=r.adresa;ch.push('adresa')}
   saveSet();render(true);say(ch.length?'Actualizat: '+ch.join(', '):'Datele firmei sunt deja la zi.')};
 
