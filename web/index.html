@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Acte</title>
-<meta name="acte-version" content="2.0.3">
+<meta name="acte-version" content="2.0.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Acte">
@@ -87,7 +87,7 @@ main{display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start;ma
 .doc{width:700px;margin:0 auto;background:#fff;color:#111;font:12.5px/1.5 Arial,Helvetica,sans-serif;padding:40px 44px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .doc .v{background:#FDF1C7}.doc [data-go]{cursor:pointer}.doc [data-go]:hover{outline:2px solid #1E5FA8;outline-offset:1px;border-radius:2px}
 .flash{animation:fl 1.2s}@keyframes fl{0%,40%{box-shadow:0 0 0 4px #F2B84B}100%{box-shadow:0 0 0 0 transparent}}
-@media(min-width:900px){body{height:100vh;display:flex;flex-direction:column;overflow:hidden}main{flex:1;min-height:0;width:100%;align-items:stretch;flex-wrap:nowrap}.side{overflow-y:auto;padding-right:6px;padding-bottom:24px}.prev{overflow:hidden}.paper{flex:1}}
+@media(min-width:900px){body{height:100vh;display:flex;flex-direction:column;overflow:hidden}#appRoot:not(.hide){flex:1;min-height:0;display:flex;flex-direction:column}#appRoot>header,#appRoot>#upd,#appRoot>#first{flex:none}main{flex:1;min-height:0;width:100%;align-items:stretch;flex-wrap:nowrap}.side{overflow-y:auto;padding-right:6px;padding-bottom:24px}.prev{overflow:hidden}.paper{flex:1}}
 .doc h1{font-size:17px;text-align:center;margin:0 0 2px;color:#C0392B}
 .doc h3{font-size:13px;color:#C0392B;margin:14px 0 4px}
 .doc h4{font-size:12.5px;margin:8px 0 2px}
