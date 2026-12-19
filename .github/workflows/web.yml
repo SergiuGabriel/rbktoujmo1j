@@ -1,0 +1,33 @@
+name: web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Împachetează
+        run: |
+          set -e
+          cd web
+          rm -f config.php
+          zip -qr ../web.zip . -x 'config.php' 'data/*'
+          cd ..
+          V=$(python3 -c "import json;print(json.load(open('web/version.json'))['version'])")
+          S=$(sha256sum web.zip | cut -d' ' -f1)
+          echo "{\"version\":\"$V\",\"sha256\":\"$S\"}" > version.json
+          cat version.json
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: web
+          name: web
+          prerelease: true
+          make_latest: false
+          files: |
+            web.zip
+            version.json
