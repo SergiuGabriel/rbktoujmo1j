@@ -1,3 +1,4 @@
+let ME=null;
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +10,7 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const PK=['MOVIE','SHORTMOVIE','AFTER WEDDING','EXTRA VIDEOGRAF','4K UPGRADE','CIVILA IN ALTA ZI','5 REELS','MATERIAL BRUT','SAME DAY EDIT','NON DISCLOSURE AGREEMENT'];
 const DEFSET={den:'',cif:'',reg:'',adresa:'',judet:'',iban:'',banca:'',email:'',repr:'',intocmit:'',serie:'FCT',lastNr:0,sig:'',sigC:true,sigF:false,sp:{},pachete:[],modele:[],ft:{},ov:{},fmod:[],fLast:''};
 let SET={...DEFSET};
-const blank=()=>({id:uid('c'),tip:'nunta',ctip:'pf',c:{},dataC:today(),dataE:'',pret:'',moneda:'EURO',smDet:'creație a 2 videoclipuri pentru social media',amDet:'',tabel:true,doarBif:false,pk:PK.map(n=>({n,on:false,v:'✓'})),invs:[],cDl:0,ov:JSON.parse(JSON.stringify(SET.ov||{}))});
+const blank=()=>({id:uid('c'),tip:'nunta',ctip:'pf',c:{},dataC:today(),dataE:'',pret:'',moneda:'EURO',smDet:'creație a 2 videoclipuri pentru social media',amDet:'',tabel:true,doarBif:false,pk:OWN()?PK.map(n=>({n,on:false,v:'✓'})):[],invs:[],cDl:0,ov:JSON.parse(JSON.stringify(SET.ov||{}))});
 let S=blank(), view='work', doc='c', clients=[], bnr=null;
 
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
@@ -346,8 +347,17 @@ function fillInputs(){const A=document.activeElement;
     if(e.type==='checkbox'){e.checked=!!f[k];return}
     if(k==='nr')e.placeholder=invNr(f);if(k==='suma')e.placeholder=f.tip==='avans'?'ex. 500':String(invSuma(f)||'');
     if(A===e)return;e.value=k==='data'?invData(f):(get(f,k)??'')})}
+// modelele Nuntă / Social media / Aftermovie sunt ale tale: le vede doar administratorul
+function OWN(){return !ME||!!ME.admin}
+const BUILTIN=['nunta','sm','after'];
+function fixTip(){if(OWN()||!BUILTIN.includes(S.tip))return;const m=SET.modele?.[0];
+  if(m){S.tip=m.id;S.base=m.base;S.ov??={};if(!S.ov[m.id])S.ov[m.id]=cp(m.ov)}else{S.tip='gol';S.base='gol'}
+  if(S.tabel&&S.pk.every(x=>!x.on)&&S.pk.length===PK.length&&S.pk.every((x,i)=>x.n===PK[i]))S.pk=[]}
+const noModel=()=>!OWN()&&!(SET.modele||[]).length;
+const EMPTY=`<div class="emptyM"><h2>Încarcă modelul tău de contract</h2><p>Alege contractul tău din Word (.docx). Aplicația păstrează textul tău și pune singură datele clientului, ale firmei tale, prețul, data, semnăturile și acordul GDPR.</p>
+<p><button class="pri" data-act="upModel">Încarcă contractul meu (Word)</button></p><p><button class="sm" data-act="golModel">Sau pornesc de la un contract gol</button></p></div>`;
 function render(full){
-  sync();if(doc!=='c'&&!cur())doc='c';
+  fixTip();sync();if(doc!=='c'&&!cur())doc='c';
   document.querySelectorAll('[data-tip]').forEach(b=>b.classList.toggle('on',b.dataset.tip===S.tip));
   document.querySelectorAll('[data-ctip]').forEach(b=>b.classList.toggle('on',b.dataset.ctip===S.ctip));
   $('pfF').classList.toggle('hide',S.ctip!=='pf');$('fiF').classList.toggle('hide',S.ctip!=='firma');$('drop').classList.toggle('hide',S.ctip!=='pf');
@@ -355,7 +365,7 @@ function render(full){
   cifHints();const cn=String(S.c.cnp||'').trim();$('cnpHint').textContent=cn&&!cnpOk(cn)?(cn.replace(/\s/g,'').length!==13?'CNP-ul are 13 cifre':'CNP greșit (cifra de control)'):'';
   if(full){renderPk();renderPresets();renderModels();renderLn()}
   renderInvs();fillInputs();
-  const f=cur();$('docV').innerHTML=f?factura(f):cHtml(edit);$('docV').classList.toggle('placing',placing);$('docV').classList.toggle('sigon',!f&&sigOn());document.querySelectorAll('.cOnly').forEach(e=>e.classList.toggle('hide',!!f));if(f&&lastDoc!==f.id){$('fcDet').open=true;document.querySelector('#t-work .side')?.scrollTo(0,0)}lastDoc=f?f.id:'c';
+  const f=cur();$('docV').innerHTML=f?factura(f):noModel()?EMPTY:cHtml(edit);$('docV').classList.toggle('placing',placing);$('docV').classList.toggle('sigon',!f&&sigOn());document.querySelectorAll('.cOnly').forEach(e=>e.classList.toggle('hide',!!f));if(f&&lastDoc!==f.id){$('fcDet').open=true;document.querySelector('#t-work .side')?.scrollTo(0,0)}lastDoc=f?f.id:'c';
   $('spBar').classList.toggle('hide',!placing);$('bSig').classList.toggle('on',placing);$('bSig').textContent=placing?'Gata cu semnătura':'Semnătura';
   requestAnimationFrame(placeSigs);
   $('bEdit').classList.toggle('on',edit);$('bEdit').textContent=edit?'Gata cu modificările':(f?'Modifică textele facturii':'Modifică clauzele');
@@ -374,7 +384,8 @@ let mArm=null;const cp=o=>JSON.parse(JSON.stringify(o||{}));
 function pickTip(t){const m=SET.modele?.find(x=>x.id===t);S.tip=t;S.base=m?m.base:t;S.ov??={};if(m&&!S.ov[t])S.ov[t]=cp(m.ov);
   if(S.base==='sm'||S.base==='after'){S.tabel=false;if(S.moneda==='EURO')S.moneda='RON'}else S.tabel=true;edit=false;doc='c';render(true)}
 function renderModels(){const M=SET.modele||[];
-  $('tipRow').innerHTML=[{id:'nunta',nume:'Nuntă'},{id:'sm',nume:'Social media'},{id:'after',nume:'Aftermovie'},...M].map(m=>`<button data-tip="${esc(m.id)}" class="${S.tip===m.id?'on':''}">${esc(m.nume)}</button>`).join('')+'<button class="dash" data-newm="1">+ Model nou</button>';
+  document.querySelectorAll('#mBase option').forEach(o=>{if(BUILTIN.includes(o.value))o.hidden=o.disabled=!OWN()});if(!OWN()&&BUILTIN.includes($('mBase').value))$('mBase').value='fisier';
+  $('tipRow').innerHTML=[...(OWN()?[{id:'nunta',nume:'Nuntă'},{id:'sm',nume:'Social media'},{id:'after',nume:'Aftermovie'}]:[]),...M].map(m=>`<button data-tip="${esc(m.id)}" class="${S.tip===m.id?'on':''}">${esc(m.nume)}</button>`).join('')+'<button class="dash" data-newm="1">+ Model nou</button>';
   $('modelList').innerHTML=M.length?M.map(m=>`<div class="cl"><div style="flex:1"><div style="font-weight:600">${esc(m.nume)}</div><div class="hint">pornit de la: ${m.base==='gol'?'model gol':tipName(m.base)}</div></div><button class="sm" data-mdel="${esc(m.id)}">${mArm===m.id?'Sigur? Apasă din nou':'Șterge'}</button></div>`).join(''):'<p class="hint">Ai modelele Nuntă și Social media. Adaugi altele din pasul 1, cu „+ Model nou”.</p>'}
 /* ---------- model nou dintr-un fișier: Word (.docx) sau text ---------- */
 async function unzipEntry(buf,name){const v=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
@@ -483,6 +494,9 @@ function goTo(id){
   setTimeout(()=>{f?.focus({preventScroll:true});const box=el.closest('label')||el;box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash')},250);
 }
 $('docV').addEventListener('click',e=>{
+  const ac=e.target.closest('[data-act]')?.dataset.act;
+  if(ac==='upModel'){$('mFile').click();return}
+  if(ac==='golModel'){$('mName').value='Contractul meu';$('mBase').value='gol';$('mCreate').click();return}
   const b=e.target.closest('[data-bx]');
   if(b){const O=ovs(),x=b.dataset.bx;
     if(x==='adel'){const [i,j]=b.dataset.ax.split(':');O[i].add.splice(+j,1)}
@@ -646,7 +660,7 @@ async function listClients(){
 }
 
 /* ---------- pornire ---------- */
-let ME=null;
+
 async function fetchAll(){
   const s=await api.get('setari');if(s)SET={...DEFSET,...s};else FIRST=true;
   const L=await api.listClients();CL={};for(const c of L||[])if(c&&c.id)CL[c.id]=c;
