@@ -906,7 +906,7 @@ async function boot(){
   const q=new URLSearchParams(location.search),inv=q.get('invite');
   if(inv){try{await api.join(inv)}catch(e){history.replaceState(null,'',location.pathname);return gate(e.message)}history.replaceState(null,'',location.pathname)}
   try{ME=await api.me()}catch(e){return gate('Nu mă pot conecta la server. Verifică internetul și reîncarcă.')}
-  if(!ME.id)return gate('',ME.setup);
+  if(!ME.id){gate('',ME.setup);const k=q.get('setup');if(k&&ME.setup){$('gKey').value=k;history.replaceState(null,'',location.pathname);$('gName').focus()}return}
   $('gate').classList.add('hide');$('appRoot').classList.remove('hide');
   try{await start()}catch(e){say('Nu am putut încărca datele: '+e.message,true)}
 }
