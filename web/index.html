@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Acte</title>
-<meta name="acte-version" content="2.0.0">
+<meta name="acte-version" content="2.0.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Acte">
@@ -199,7 +199,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
     <div class="card">
       <h2><span class="step">4</span>Facturi</h2>
       <div id="invList" class="col" style="gap:8px"></div>
-      <div class="row"><button class="dash" data-add="integral">+ Factură integrală</button><button class="dash" data-add="avans">+ Avans</button><button class="dash" data-add="rest">+ Rest de plată</button></div>
+      <div class="row"><button class="dash" data-add="integral">+ Factură integrală</button><button class="dash" data-add="avans">+ Avans</button><button class="dash" data-add="final">+ Factură finală</button></div>
       <div id="invEd" class="col hide" style="border-top:1px solid var(--line);padding-top:14px">
         <div class="row sp"><strong id="invTitle"></strong><span id="invChip" class="chip"></span></div>
         <div class="g2">
@@ -346,8 +346,8 @@ const cur=()=>S.invs.find(i=>i.id===doc)||null;
 const who=()=>(S.ctip==='pf'?S.c.nume:S.c.den)||'';
 
 /* ---------- facturi: valori calculate ---------- */
-const TIP={integral:'Factură integrală',avans:'Factură de avans',rest:'Factură rest de plată'};
-const PRE={integral:'Prestare servicii Video',avans:'Avans prestare servicii Video',rest:'Rest de plată prestare servicii Video'};
+const TIP={integral:'Factură integrală',avans:'Factură de avans',final:'Factură finală (cu stornare avans)',rest:'Factură rest de plată'};
+const PRE={integral:'Prestare servicii Video',avans:'Avans prestare servicii Video',final:'Prestare servicii Video',rest:'Rest de plată prestare servicii Video'};
 function clientFromContract(){const c=S.c;return S.ctip==='pf'?{nume:c.nume||'',id:c.cnp||'',reg:'',adresa:c.adresa||''}:{nume:c.den||'',id:c.cif||'',reg:c.reg||'',adresa:c.sediu||''}}
 function invSuma(f){if(String(f.suma??'').trim()!=='')return num(f.suma);const p=num(S.pret);if(f.tip==='avans')return 0;
   if(f.tip==='rest')return Math.max(0,p-S.invs.filter(x=>x.tip==='avans').reduce((a,x)=>a+invSuma(x),0));return p}
@@ -357,8 +357,12 @@ const invData=f=>f.data||today();
 function invLines(f){const price=invSuma(f)*(S.moneda==='EURO'?num(f.curs):1)/(1+cota(f)/100);
   let d=PRE[f.tip]+' conform contractului din data de '+fd(S.dataC);
   if(f.pkDesc){const on=S.pk.filter(x=>x.on).map(x=>x.n);if(on.length)d+=' ('+on.join(', ')+')'}
-  return [{d,um:'BUC',q:'1',p:price?m2(price):''}]}
-function sync(){for(const f of S.invs){if(f.emis)continue;if(!f.clEd)f.fc=clientFromContract();if(!f.lnEd)f.ln=invLines(f)}}
+  const L=[{d,um:'BUC',q:'1',p:price?m2(price):''}];
+  // factura finală: valoarea întreagă, apoi câte un rând negativ pentru fiecare avans emis (la valoarea în lei de pe factura de avans)
+  if(f.tip==='final')for(const a of S.invs.filter(x=>x.tip==='avans'&&x.emis))
+    L.push({d:'Stornare avans factura '+(a.serie||SET.serie)+a.nr+' din '+fd(a.data,'.'),um:'BUC',q:'-1',p:m2(invNet(a))});
+  return L}
+function sync(){if(!S.cDl&&!S.dataCman&&S.dataC!==today())S.dataC=today();for(const f of S.invs){if(f.emis)continue;if(!f.clEd)f.fc=clientFromContract();if(!f.lnEd)f.ln=invLines(f)}}
 function newInv(tip){const f={id:uid('f'),model:SET.fLast||fmods()[0].id,tip,nr:'',data:'',serie:'',emis:false,suma:'',curs:bnr?.curs||'',pkDesc:false,ln:[],lnEd:false,fc:{},clEd:false};S.invs.push(f);doc=f.id;render(true);
   if(S.moneda==='EURO')getBnr(true);goTo(tip==='avans'?'f_suma':'f_nr')}
 
@@ -380,6 +384,7 @@ function issues(){const L=[],c=S.c,add=(m,go)=>L.push({m,go});
     if(!fc.id)add('Lipsește CNP-ul / CIF-ul pe factură','fc_id');
     if(!fc.adresa)add('Lipsește adresa clientului pe factură','fc_adresa');
     if(S.moneda==='EURO'&&!f.lnEd){const k=num(f.curs);if(!k)add('Lipsește cursul EUR → RON','curs');else if(k<3||k>10)add('Cursul EUR → RON pare greșit','curs')}
+    if(f.tip==='final'&&!f.emis){const na=S.invs.filter(x=>x.tip==='avans'&&!x.emis).length;if(na)add('Ai '+(na>1?na+' facturi de avans neemise':'o factură de avans neemisă')+': descarc-o întâi, ca să apară la stornare','f_nr')}
     if(f.tip==='avans'&&!f.lnEd&&!invSuma(f))add('Lipsește suma avansului','f_suma');
     else if(!(invTotal(f)>0))add('Totalul facturii este 0','ln0p');
     const key=invSerie(f)+invNr(f);let dup='';
@@ -712,7 +717,7 @@ let fmArm=false;$('fmDel').onclick=()=>{const L=fmods();if(L.length<2){say('Treb
 document.querySelectorAll('[data-ctip]').forEach(b=>b.onclick=()=>{S.ctip=b.dataset.ctip;render(true)});
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>newInv(b.dataset.add));
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.k){put(S,t.dataset.k,t.type==='checkbox'?t.checked:t.value);render();if(['moneda','pret','dataC'].includes(t.dataset.k))renderLn();return}
+  if(t.dataset.k){if(t.dataset.k==='dataC')S.dataCman=true;put(S,t.dataset.k,t.type==='checkbox'?t.checked:t.value);render();if(['moneda','pret','dataC'].includes(t.dataset.k))renderLn();return}
   if(t.dataset.i){const f=cur();if(!f)return;const k=t.dataset.i,v=t.type==='checkbox'?t.checked:t.value;
     if(k.startsWith('fc.')){f.clEd=true;f.emis||0;put(f,k,v)}else f[k]=v;
     sync();if(!f.lnEd)renderLn();render();return}
@@ -855,7 +860,7 @@ async function listClients(){
     st.append(chip(c.cDl?'Contract descărcat':'Contract nedescărcat',!c.cDl));
     const em=(c.invs||[]).filter(x=>x.emis);for(const x of em)st.append(chip(`${x.serie||''}${x.nr} emisă`));
     const dr=(c.invs||[]).length-em.length;if(dr)st.append(chip(dr+(dr>1?' facturi ciornă':' factură ciornă'),true));
-    const p=num(c.pret),fact=em.reduce((a,x)=>a+(+x.sumaF||0),0);
+    const p=num(c.pret),fact=em.some(x=>x.tip==='final'||x.tip==='integral')?p:em.reduce((a,x)=>a+(+x.sumaF||0),0);
     if(p)st.append(fact>=p?chip('Facturat integral'):chip('De facturat: '+(p-fact)+' '+c.moneda,true));
     info.append(nm,sub,st);
     const o=document.createElement('button');o.className='sm';o.textContent='Deschide';o.onclick=async()=>{await doSave();S=migrate(c);doc='c';lastSaved=JSON.stringify({...JSON.parse(JSON.stringify(S)),nume:who()||'(fără nume)',upd:0});setView('work');say('Am deschis: '+c.nume)};
