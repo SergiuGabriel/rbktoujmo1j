@@ -22,6 +22,9 @@ DirectoryIndex index.html
   <FilesMatch "\.(js|traineddata|png)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
+  <FilesMatch "^(app|api-web|ocr-parse)\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 <IfModule mod_mime.c>
   AddType application/wasm .wasm

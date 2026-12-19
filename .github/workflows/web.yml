@@ -16,6 +16,10 @@ jobs:
           set -e
           cd web
           rm -f config.php
+          V=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
+          # scripturile proprii primesc versiunea în adresă, ca browserul să nu țină una veche
+          sed -i -E "s/(app|api-web|ocr-parse)\.js(\?v=[0-9.]+)?\"/\1.js?v=$V\"/g; s/(name=\"acte-version\" content=\")[0-9.]+/\1$V/" index.html
+          grep -o '[a-z-]*\.js?v=[0-9.]*' index.html
           zip -qr ../web.zip . -x 'config.php' 'data/*'
           cd ..
           V=$(python3 -c "import json;print(json.load(open('web/version.json'))['version'])")

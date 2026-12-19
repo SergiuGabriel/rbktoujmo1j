@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Acte</title>
-<meta name="acte-version" content="2.0.6">
+<meta name="acte-version" content="2.0.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Acte">
@@ -285,6 +285,7 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
   <section class="side">
     <div class="card">
       <h2>Datele firmei tale</h2>
+      <div class="row"><button class="sm" id="sImp">Importă datele firmei (fișier .json)</button></div>
       <label class="f">Denumire<input id="s_den" data-s="den"></label>
       <div class="g2"><label class="f">CIF<input id="s_cif" data-s="cif"><span id="sCifHint"></span></label><label class="f">Reg. com.<input id="s_reg" data-s="reg"></label></div><div class="row"><button class="sm" id="anafS">Actualizează din ANAF</button><span class="hint" id="anafSH">Ia denumirea și Nr. Reg. Com. actuale după CIF.</span></div>
       <label class="f">Adresa (pe factură)<input id="s_adresa" data-s="adresa"></label>
@@ -335,11 +336,11 @@ details summary{cursor:pointer;font-size:14px;padding:6px 0}
 </main>
 
 </div>
-<script src="api-web.js"></script>
+<script src="api-web.js?v=2.0.7"></script>
 <script src="vendor/pdfmake.min.js"></script>
 <script src="vendor/vfs_fonts.js"></script>
 <script src="vendor/ocr/tesseract.min.js"></script>
-<script src="ocr-parse.js"></script>
-<script src="app.js"></script>
+<script src="ocr-parse.js?v=2.0.7"></script>
+<script src="app.js?v=2.0.7"></script>
 </body>
 </html>

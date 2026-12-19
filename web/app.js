@@ -88,7 +88,7 @@ function party(){const c=S.c;if(TOK)return '{client}';
 const P=(s,go)=>`<span data-go="${go}">${esc(s)}</span>`;
 function prest(){if(TOK)return '{prestator}';return `${P(SET.den,'s_den')} cu sediul social în ${P(SET.judet,'s_judet')}, Cod Înregistrare Fiscală ${P(SET.cif,'s_cif')}${SET.reg?', Nr. Reg. Com. '+P(SET.reg,'s_reg'):''}, având contul Nr. IBAN: ${P(SET.iban,'s_iban')}, deschis la ${P(SET.banca,'s_banca')}, reprezentată de ${P(SET.repr,'s_repr')}, cu funcția de administrator, în calitate de PRESTATOR.`}
 function pkTable(){if(!S.tabel)return '<h3 hidden></h3><table hidden></table>';const rows=S.pk.filter(x=>x.n&&(!S.doarBif||x.on));
-  return `<h3>VI. PACHETUL INCLUDE</h3><table class="pk" data-go="pkBody" title="Clic pentru a modifica"><tbody>${rows.map(x=>`<tr><td style="width:250px">${esc(x.n)}</td><td style="width:90px;text-align:center">${x.on?V(x.v,'pkBody'):''}</td></tr>`).join('')}</tbody></table>`}
+  return `<h3>VI. PACHETUL INCLUDE</h3><table class="pk"><tbody>${rows.map(x=>`<tr data-go="pk:${S.pk.indexOf(x)}" title="Clic pentru a modifica"><td style="width:250px">${esc(x.n)}</td><td style="width:90px;text-align:center">${x.on?V(x.v,'pk:'+S.pk.indexOf(x)):''}</td></tr>`).join('')}</tbody></table>`}
 const COMMON_VIII=`<h3>VIII. CLAUZA PENALĂ</h3>${B('În cazul neîndeplinirii în termenul şi în condiţiile convenite a obligaţiilor contractuale, părţile îşi datorează penalităţile de întârziere în cuantum de 0,05%/zi.')}${B('În cazul rezilierii contractului suma plătită în avans pentru prestație se restituie beneficiarului dacă rezilierea este cerută de prestator.')}${B('În cazul rezilierii contractului suma platita in avans pentru prestatie NU se va restitui beneficiarului daca rezilierea este ceruta de beneficiar, indiferent de motivele invocate, exceptand clauza de forta majora.')}${B('Beneficiarul se obligă să asigure securitatea prestatorului pe tot parcursul evenimentelor și se obligă la plata integrală a daunelor cauzate de eventuala acțiune rău-voitoare sau accidentale a unor terțe persoane participante la evenimentele pentru care s-a solicitat filmarea.')}`;
 const COMMON_X=`<h3>X. FORŢA MAJORĂ</h3>${B('Forţa majoră apără de răspundere partea care o invocă. Prin caz de forţă majoră se înţeleg împrejurările neprevăzute şi inevitabile pentru una dintre părţi, incluzând dar nelimitându-se la: accident, rănire, boală, incendiu, furt, urgenţă familială (rudele de gradul întâi şi doi) sau orice act sau situaţie dincolo de controlul părţilor, recunoscut de lege ca fiind un caz de forţă majoră.')}${B('Partea care invocă forţa majoră va comunica în scris celeilalte părţi dovada intervenirii cazului de forţă majoră. În cazul în care prestatorul nu realizează din vina sa imaginile care fac obiectul acestui contract, el este responsabil în faţa beneficiarului numai pentru sumele plătite de către acesta, neintrând în discuţie orice cheltuieli făcute între timp de către prestator.')}`;
 const COMMON_XII=`<h3>XII. DISPOZIŢII FINALE</h3>${B('Prezentul contract se completează de drept cu prevederile legii Nr. 8/1996 privind drepturile de autor şi drepturile conexe.')}${B('Modificarea prezentului contract se face numai printr-un act adiţional semnat de ambele părţi contractante, de asemenea pe contract nu există cuvinte tăiate/șterse. Prin semnarea acestui contract, atât prestatorul cât şi beneficiarul se obligă să îl respecte întocmai.')}${B('Prezentul contract a fost încheiat în limba română în două exemplare, cate unul pentru fiecare parte.')}`;
@@ -421,6 +421,8 @@ function goTo(id){
   if(id.startsWith('s_')){if(view!=='setari')setView('setari')}else if(view!=='work')setView('work');
   if(['c_den','c_sediu','c_cif','c_reg','c_repr','c_func','c_iban','c_banca','c_ftel','c_femail'].includes(id)&&S.ctip!=='firma'){S.ctip='firma';render(true)}
   if(id.startsWith('fc_'))$('fcDet').open=true;
+  if(id.startsWith('pk:')){const r=$('pkBody').querySelector(`input[data-pk="${id.slice(3)}"][data-f="on"]`)?.closest('tr');if(!r)return;
+    r.scrollIntoView({block:'center',behavior:'smooth'});const c=r.querySelector('input[data-f="on"]');setTimeout(()=>{c.focus({preventScroll:true});r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')},250);return}
   const el=$(id)||(/^ln/.test(id)?$('lnBody'):null);if(!el)return;
   el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   const f=el.matches('input,textarea,select')?el:el.querySelector('input,textarea');
@@ -635,6 +637,7 @@ async function boot(){
 }
 let FIRST=false;
 $('firstGo').onclick=()=>{$('first').classList.add('hide');saveSet();setView('setari');goTo('s_den')};
+$('sImp').onclick=()=>$('bImport').click();
 $('firstImp').onclick=()=>{$('first').classList.add('hide');$('bImport').click()};
 $('bExport').onclick=async()=>{await doSave();const st={...SET};delete st.sig;const p=await api.exportBackup({app:'Acte',v:1,data:new Date().toISOString(),setari:st,clienti:CL});if(p)say('Backup salvat: '+p)};
 $('bImport').onclick=async()=>{let d;try{d=await api.importBackup()}catch(e){say('Fișierul nu e un backup Acte valid.',true);return}if(!d)return;
@@ -700,7 +703,8 @@ function defSp(){const f=cur();
   if(f)return [{a:'sl',dx:250,dy:16,w:110}];
   const box=document.createElement('div');box.innerHTML=cHtml(false);
   return [...box.querySelectorAll('.sig')].map(e=>({a:e.dataset.a,...(e.textContent.includes('PRESTATOR,')?{dx:0,dy:16,w:100}:{dx:78,dy:2,w:88})}))}
-const sps=()=>(SET.sp??={})[spKey()]??defSp();
+const oldDef=L=>Array.isArray(L)&&L.length&&L.every(p=>p.dx===0&&p.w===150&&(p.dy===56||p.dy===20));
+const sps=()=>{const L=(SET.sp??={})[spKey()];return L&&!oldDef(L)?L:defSp()};
 function anchorEl(doc,a){let el=doc.querySelector(`[data-a="${CSS.escape(a)}"]`);if(el)return el;
   const m=/^b(\d+)$/.exec(a||'');if(m)for(let i=+m[1]-1;i>=0;i--){el=doc.querySelector(`[data-a="b${i}"]`);if(el)return el}return null}
 function placeSigs(){const doc=$('docV');doc.querySelectorAll('.sgo').forEach(e=>e.remove());
