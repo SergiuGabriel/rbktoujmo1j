@@ -1,15 +1,14 @@
 // Acte — procesul principal (fereastra, fișiere, curs BNR, actualizări)
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net, protocol } = require('electron');
-const { pathToFileURL } = require('url');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net } = require('electron');
 const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
 const REPO = 'SergiuGabriel/rbktoujmo1j';
-
-// interfața se încarcă prin app://acte/ ca să meargă citirea buletinului (worker + fișiere de limbă)
-protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+// aplicația deschide contul tău de pe site: aceleași date pe Mac, iPhone și browser, mereu ultima versiune
+const SITE = 'https://afterwedd.com/acte/';
+const inSite = (u) => { try { const x = new URL(u); return x.origin === new URL(SITE).origin && x.pathname.startsWith('/acte/'); } catch { return false; } };
 
 app.setName('Acte');
 const DATA = () => path.join(app.getPath('userData'), 'date');
@@ -38,10 +37,13 @@ function createWindow() {
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
-  win.loadURL('app://acte/index.html');
+  win.loadURL(SITE);
   win.once('ready-to-show', () => win.show());
+  setTimeout(() => { if (win && !win.isVisible()) win.show(); }, 4000);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://acte/')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (!inSite(url) && !url.startsWith('file:')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  // fără internet: o pagină simplă cu „Reîncearcă”
+  win.webContents.on('did-fail-load', (_e, code, _d, url, main) => { if (main && code !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
 }
 
 function buildMenu() {
@@ -136,6 +138,10 @@ app.on('before-quit', () => { swap(false); });
 
 // ---------- IPC ----------
 ipcMain.handle('version', () => app.getVersion());
+ipcMain.handle('retry', () => win?.loadURL(SITE));
+// datele vechi din aplicația de Mac (de dinainte de cont): se mută o singură dată în cont
+ipcMain.handle('local:data', () => { if (readJSON('mutat')) return null; return { setari: readJSON('setari'), clienti: readJSON('clienti') }; });
+ipcMain.handle('local:done', () => writeJSON('mutat', { la: new Date().toISOString() }));
 ipcMain.handle('store:get', (_e, key) => (/^[a-z]+$/.test(key) ? readJSON(key) : null));
 ipcMain.handle('store:set', (_e, key, val) => (/^[a-z]+$/.test(key) ? writeJSON(key, val) : false));
 
@@ -175,13 +181,6 @@ ipcMain.handle('open:docs', () => { fs.mkdirSync(DOCS(), { recursive: true }); r
 
 app.setAboutPanelOptions({ applicationName: 'Acte', applicationVersion: app.getVersion(), copyright: 'Contracte și facturi completate automat' });
 app.whenReady().then(() => {
-  const root = path.join(__dirname, 'app');
-  protocol.handle('app', (req) => {
-    const u = new URL(req.url);
-    const f = path.normalize(path.join(root, decodeURIComponent(u.pathname)));
-    if (u.host !== 'acte' || !f.startsWith(root)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(f).toString());
-  });
   buildMenu(); createWindow();
   win.webContents.once('did-finish-load', () => setTimeout(() => checkUpdate(false), 2500));
   setInterval(() => checkUpdate(false), 6 * 3600 * 1000);

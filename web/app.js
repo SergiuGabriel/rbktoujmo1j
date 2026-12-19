@@ -668,10 +668,11 @@ async function fetchAll(){
 async function start(){
   await fetchAll();
   // prima pornire în cont: dacă aplicația de Mac are date vechi, le aduc în cont
-  if(FIRST){try{const ld=await api.localData();if(ld&&(ld.setari||ld.clienti&&Object.keys(ld.clienti).length)){
-    if(ld.setari){SET={...DEFSET,...ld.setari};FIRST=false;await api.set('setari',SET)}
-    for(const c of Object.values(ld.clienti||{}))if(c&&c.id){CL[c.id]=c;try{await api.putClient(c)}catch(e){}}
-    await loadClients();setTimeout(()=>say('Am mutat în cont datele din aplicația de Mac.'),500)}}catch(e){}}
+  // aplicația de Mac: clienții vechi (de dinainte de cont) se mută o singură dată în cont; nimic nu se suprascrie
+  if(api.native){try{const ld=await api.localData();if(ld){let n=0;
+    if(FIRST&&ld.setari){const sg=SET.sig;SET={...DEFSET,...ld.setari,sig:sg||ld.setari.sig||''};FIRST=false;await api.set('setari',SET)}
+    for(const c of Object.values(ld.clienti||{}))if(c&&c.id&&!CL[c.id]){CL[c.id]=c;try{await api.putClient(c);n++}catch(e){}}
+    await window.native.localDone?.();if(n){await loadClients();setTimeout(()=>say('Am mutat în cont '+n+(n>1?' clienți':' client')+' din vechea aplicație de Mac.'),500)}}}catch(e){}}
   try{$('ver').textContent='v'+(await api.version())}catch(e){}
   S=blank();setView('work');
   if(FIRST||!SET.den){$('first').classList.remove('hide')}

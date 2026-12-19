@@ -1,7 +1,7 @@
 {
   "name": "acte",
   "productName": "Acte",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "",
   "main": "main.js",
   "author": "Sergiu Gabriel Roșca",
@@ -18,7 +18,7 @@
     "files": [
       "main.js",
       "preload.js",
-      "app/**/*",
+      "offline.html",
       "package.json"
     ],
     "mac": {
